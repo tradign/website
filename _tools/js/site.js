@@ -227,7 +227,7 @@
           );
         })
         .join("") +
-      '<a class="nav-link" href="' +
+      '<a class="nav-link nav-link--project" href="' +
       VELATOR +
       '" target="_blank" rel="noopener">Velator' +
       outSvg() +

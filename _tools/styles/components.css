@@ -939,6 +939,13 @@
     grid-template-columns: 1fr;
   }
 
+  /* The project link remains in the footer. Keeping the phone header focused
+     on this page's tools prevents the primary navigation from crowding the
+     labelled home link. */
+  .nav-link--project {
+    display: none;
+  }
+
   .nav {
     gap: var(--sp-3);
   }
