@@ -3,7 +3,10 @@
 Private GitHub source for the public, no-signup educational calculators on
 `tradign.com`. The current tools estimate position risk for linear,
 quote-margined perpetual contracts such as USDT- or USDC-margined products.
-The authoritative repository is `website`, with production source on `main`.
+The authoritative repository is the private `tradign-website` repository, with
+production source on `main`. The intended final GitHub location is
+`tradign/website` once organization creation is available to the founder
+account.
 
 Built and maintained by the team behind [Velator](https://velator.ai), an
 AI-native workspace for systematic crypto traders.
@@ -129,15 +132,21 @@ collects, and an update to every public no-tracking claim before it ships.
 
 ## Deployment
 
-The production path is deliberately small:
+The production path is deliberately small. The current release was made
+manually from the reviewed `main` revision because the GitHub production
+environment is not wired yet:
 
-1. GitHub Actions validates the reviewed `main` revision and prepares `dist/`.
-2. The deploy job uses a repository-scoped production environment and SSH to
-   synchronize only the allowlisted artifact into Tradign's dedicated
-   Hostinger `public_html` directory.
+1. Run the checked-in validation and deterministic `dist/` preparation locally.
+2. Use the reviewed deploy script with strict host-key checking to synchronize
+   only the allowlisted artifact into Tradign's dedicated Hostinger
+   `public_html` directory.
 3. Cloudflare remains the DNS, TLS, and reverse-proxy front door. It does not
    receive a CI credential, run the build, or host a Pages project for this
    site.
+
+The GitHub Actions validation and deployment workflows are checked in for the
+future repository-scoped pipeline, but no production secrets are configured and
+no Actions run deployed the current release.
 
 The Hostinger artifact contains only `.htaccess`, `404.html`, `index.html`,
 `calculator/index.html`, `robots.txt`, `sitemap.xml`, the favicon, three
@@ -147,10 +156,11 @@ Playwright artifacts, and Cloudflare Pages control files must never be copied
 into `public_html`.
 
 Before a release, record the currently live known-good Git SHA. Rollback means
-redeploying that exact reviewed SHA through the same validated workflow, then
-rechecking remote checksums and the live routes. DNS rollback is separate and
-uses the privately recorded Cloudflare web-routing state. Website deployment
-must not change nameservers, MX, TXT, SPF, DKIM, or DMARC records.
+redeploying that exact reviewed SHA through the same validated manual path, or
+through the repository-scoped workflow after it is wired, then rechecking remote
+checksums and the live routes. DNS rollback is separate and uses the privately
+recorded Cloudflare web-routing state. Website deployment must not change
+nameservers, MX, TXT, SPF, DKIM, or DMARC records.
 
 See [deploy/production-frontdoor.md](deploy/production-frontdoor.md) for the
 route, verification, and rollback contract. Local checks and a successful push
