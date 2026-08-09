@@ -1,22 +1,56 @@
 # Production front door
 
-Planning note only. This local checkout has no configured remote and does not
-prove control of the domain, DNS, provider account, route rules, or live source.
-Do not deploy, connect a repository, change DNS, create provider resources, or
-alter existing routing from this document without explicit approval and a live
-read-only verification first.
+This document defines the production contract. It does not itself authorize a
+deployment, credential grant, DNS change, or provider mutation. Verify the
+visible provider account and the live state immediately before each action.
 
-## Target
+## Authoritative source and origin
 
-The intended target is a dedicated Cloudflare Pages Free project. Its provider
-project, Git integration, custom domains, and rollback state do not exist yet.
-Creating any of them remains a separately approved action.
+- Source: the private GitHub repository `website`.
+- Production branch: `main`.
+- Build: the dependency-free `scripts/prepare-dist.mjs` allowlist.
+- Origin: Tradign's dedicated Hostinger `public_html` directory.
+- Delivery: GitHub Actions over strict, non-interactive SSH.
+- Front door: Cloudflare DNS, TLS, and reverse proxy only.
+
+Cloudflare does not need a CI credential and must not own a Pages project,
+Worker, Function, analytics integration, or application backend for this site.
+Do not record Hostinger account identifiers, hostnames, usernames, ports,
+private keys, or known-host material in source or deployment output.
+
+## Public artifact
+
+Only these paths may be synchronized from `dist/`:
+
+```text
+.htaccess
+404.html
+_tools/assets/favicon.svg
+_tools/js/calculator.js
+_tools/js/site.js
+_tools/js/tools.js
+_tools/styles/components.css
+_tools/styles/primitives.css
+_tools/styles/reset.css
+_tools/styles/tokens.css
+calculator/index.html
+index.html
+robots.txt
+sitemap.xml
+```
+
+Never deploy the repository root. In particular, `AGENTS.md`, repository docs,
+tests, workflows, deployment scripts, source-only error placeholders,
+Playwright artifacts, Git metadata, and private or local files are forbidden in
+`public_html`. `.htaccess` is the single deployed routing and response-header
+configuration.
 
 ## Route ownership
 
-The publish artifact owns `/`, `/calculator/`, `/_tools/`, `/robots.txt`, and
-`/sitemap.xml`. Cloudflare Pages consumes `_headers` as configuration and uses
-the top-level `404.html` for routes that do not match a real file.
+The artifact owns `/`, `/calculator/`, `/_tools/`, `/robots.txt`, and
+`/sitemap.xml`. Hostinger maps the top-level `404.html` through `.htaccess`.
+HTTP redirects to HTTPS, and `www.tradign.com` redirects once to the canonical
+apex while preserving the path and query string.
 
 Unknown routes must return the top-level page with status 404. They must not
 fall back to Velator or be rewritten to the home page.
@@ -27,19 +61,36 @@ inventory; never add a blanket Velator fallback.
 
 ## Error pages
 
-The publish artifact includes only the top-level `404.html`. Cloudflare Pages
-uses that file for unmatched paths. The files under `errors/` remain source
-placeholders and are excluded from `dist/`; a client-only site has no origin
-service that needs custom 5xx pages.
+The publish artifact includes only the top-level `404.html`. The files under
+`errors/` remain source placeholders and are excluded from `dist/`; a
+client-only site has no application service that needs custom 5xx pages.
 
 Return the correct status code. A maintenance page that answers 200 gets
 indexed as the home page.
 
+## Deployment and rollback
+
+The production workflow must validate the exact revision, build the deterministic
+artifact, verify its manifest, use strict host-key checking, synchronize only
+the owned paths, and compare local and remote checksums before it reports
+success. It must fail closed when the document root, credentials, remote tools,
+existing path types, or artifact manifest do not match the reviewed contract.
+
+Record the currently live known-good Git SHA before deployment. If origin or
+post-cutover QA fails, redeploy that exact SHA through the same workflow and
+repeat checksum, route, header, and browser verification. Do not improvise a
+manual partial upload. Cloudflare web-routing rollback is separate: restore the
+privately recorded apex, `www`, and edge-rule state without touching mail.
+
+A successful local check, GitHub commit, workflow start, or file transfer is
+not production proof. Production proof requires the expected SHA, verified
+remote checksums, and signed-out live QA.
+
 ## Email
 
 Existing domain mail must keep working regardless of website hosting. Web
-hosting and mail routing are independent; do not touch MX or mail-related DNS
-records as part of a website change.
+hosting and mail routing are independent. Do not change nameservers, MX, TXT,
+SPF, DKIM, DMARC, or mail-related CNAME records as part of a website release.
 
 ## Analytics
 
@@ -51,7 +102,8 @@ update to public no-tracking copy before deployment.
 ## Release checks
 
 Before a separately approved deployment, verify the authoritative repository,
-branch, provider project, owned-path allowlist, legacy redirects, custom error
-mapping, status codes, canonical URLs, sitemap, security headers, cache policy,
-TLS, and unchanged mail routing. Local validation is necessary but is not live
-deployment proof.
+exact Git SHA, branch, Hostinger target, owned-path allowlist, legacy redirects,
+custom error mapping, status codes, canonical URLs, sitemap, security headers,
+cache policy, TLS, and unchanged mail routing. Confirm that Cloudflare has no
+Tradign Pages project or CI credential and remains only the DNS/TLS/proxy front
+door. Local validation is necessary but is not live deployment proof.

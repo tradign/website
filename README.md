@@ -1,12 +1,9 @@
 # tradign.com
 
-Public source for free, no-signup educational trading calculators. The current
-tool estimates position risk for linear, quote-margined perpetual contracts
-such as USDT- or USDC-margined products.
-
-This checkout is local-only today: it has no configured remote or verified
-deployment. `tradign.com` is the intended public address, not a claim that this
-working tree currently serves it.
+Private GitHub source for the public, no-signup educational calculators on
+`tradign.com`. The current tools estimate position risk for linear,
+quote-margined perpetual contracts such as USDT- or USDC-margined products.
+The authoritative repository is `website`, with production source on `main`.
 
 Built and maintained by the team behind [Velator](https://velator.ai), an
 AI-native workspace for systematic crypto traders.
@@ -96,11 +93,11 @@ official documentation and add focused tests.
 | [_tools/styles/primitives.css](_tools/styles/primitives.css) | Container, buttons, fields. |
 | [_tools/styles/components.css](_tools/styles/components.css) | Header, footer, tool surfaces. |
 | [docs/design.md](docs/design.md) | What to build, in what order, and why. |
-| [errors/](errors/) | Self-contained error-page placeholders; deployment mapping is not verified. |
+| [errors/](errors/) | Self-contained error-page source placeholders; they are not published. |
 | [scripts/validate-static.mjs](scripts/validate-static.mjs) | Pre-deploy checks. |
 | [scripts/prepare-dist.mjs](scripts/prepare-dist.mjs) | Deterministic publish allowlist. |
-| [_headers](_headers) | Cloudflare Pages security and privacy headers. |
-| [404.html](404.html) | Top-level not-found page for Cloudflare Pages. |
+| [.htaccess](.htaccess) | Published Hostinger routing, error, security, and privacy policy. |
+| [404.html](404.html) | Top-level not-found page mapped by Hostinger. |
 
 ## Local preview
 
@@ -132,12 +129,32 @@ collects, and an update to every public no-tracking claim before it ships.
 
 ## Deployment
 
-Cloudflare Pages is a deployment candidate, documented in
-[deploy/production-frontdoor.md](deploy/production-frontdoor.md). This checkout
-does not prove repository ownership, provider configuration, route rules, DNS,
-security headers, analytics, or a live deployment. None of those should be
-changed from this repository without separate explicit approval and live
-verification.
+The production path is deliberately small:
+
+1. GitHub Actions validates the reviewed `main` revision and prepares `dist/`.
+2. The deploy job uses a repository-scoped production environment and SSH to
+   synchronize only the allowlisted artifact into Tradign's dedicated
+   Hostinger `public_html` directory.
+3. Cloudflare remains the DNS, TLS, and reverse-proxy front door. It does not
+   receive a CI credential, run the build, or host a Pages project for this
+   site.
+
+The Hostinger artifact contains only `.htaccess`, `404.html`, `index.html`,
+`calculator/index.html`, `robots.txt`, `sitemap.xml`, the favicon, three
+client-side JavaScript files, and four stylesheets. Repository rules, docs,
+tests, workflows, deployment scripts, source-only error placeholders,
+Playwright artifacts, and Cloudflare Pages control files must never be copied
+into `public_html`.
+
+Before a release, record the currently live known-good Git SHA. Rollback means
+redeploying that exact reviewed SHA through the same validated workflow, then
+rechecking remote checksums and the live routes. DNS rollback is separate and
+uses the privately recorded Cloudflare web-routing state. Website deployment
+must not change nameservers, MX, TXT, SPF, DKIM, or DMARC records.
+
+See [deploy/production-frontdoor.md](deploy/production-frontdoor.md) for the
+route, verification, and rollback contract. Local checks and a successful push
+are not proof that either Hostinger or the public domain is serving a revision.
 
 ## Contributing
 
