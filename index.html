@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crypto Perpetual Position Size Calculator | tradign</title>
+    <meta
+      name="description"
+      content="Free browser-based position size and risk calculator for linear USDT/USDC-style crypto perpetuals. Model trading costs, funding, break-even and approximate liquidation."
+    />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="canonical" href="https://tradign.com/" />
+    <meta
+      property="og:title"
+      content="Crypto Perpetual Position Size Calculator"
+    />
+    <meta
+      property="og:description"
+      content="Size a linear crypto perpetual position against a risk budget, including modeled costs, funding, break-even and approximate liquidation."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://tradign.com/" />
+    <meta name="twitter:card" content="summary" />
+    <meta
+      name="twitter:title"
+      content="Crypto Perpetual Position Size Calculator"
+    />
+    <meta
+      name="twitter:description"
+      content="Size a linear crypto perpetual position against a risk budget, including modeled costs and approximate liquidation."
+    />
+    <meta
+      name="theme-color"
+      content="#131313"
+      media="(prefers-color-scheme: dark)"
+    />
+    <meta
+      name="theme-color"
+      content="#f9f9f7"
+      media="(prefers-color-scheme: light)"
+    />
+    <link rel="icon" href="_tools/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="_tools/styles/tokens.css" />
+    <link rel="stylesheet" href="_tools/styles/reset.css" />
+    <link rel="stylesheet" href="_tools/styles/primitives.css" />
+    <link rel="stylesheet" href="_tools/styles/components.css" />
+    <script type="application/ld+json">
+      [
+        {
+          "@context": "https://schema.org",
+          "@type": "WebApplication",
+          "name": "Position size and risk calculator",
+          "url": "https://tradign.com/",
+          "applicationCategory": "FinanceApplication",
+          "operatingSystem": "Any",
+          "description": "Position size, cost-inclusive risk budget, approximate liquidation price, round-trip cost, funding, break-even and risk-to-reward for linear quote-margined crypto perpetuals, computed in the browser.",
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "How do I calculate position size from a stop loss?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Multiply account equity by the percentage you are willing to risk to get a quote-currency risk budget. Divide that budget by the stop distance plus the modeled round-trip cost expressed as a price distance. This keeps the price loss at the stop plus fees, spread and slippage within the selected budget. Funding stays separate."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What is a basis point?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "One basis point is one hundredth of a percent, so 1 bp is 0.01% and 100 bps is 1%. Exchange fees are usually quoted this way: a 0.05% taker fee is 5 bps."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How is the liquidation price calculated?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "This generic estimate assumes a linear quote-margined perpetual, isolated margin, an illustrative fixed 0.5% maintenance margin rate, and no fees, extra margin or tier deduction. It solves initial margin plus unrealized P&L equal to maintenance margin. The 0.5% value is not sourced from a venue; cross margin, inverse contracts and venue-specific rules use different calculations."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does this calculator include perpetual funding?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Enter the venue's funding rate per interval and the whole number of funding settlements expected while the position is held. Schedules vary by venue and pair. The estimate uses entry notional; a positive rate means a long pays and a short receives, while a negative rate reverses that."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What is the difference between gross and net risk-to-reward?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Gross is target distance divided by stop distance with no costs. Net converts the modeled round-trip cost into a price distance, subtracts it from reward and adds it to risk. Funding is shown separately."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Why is the round-trip cost double the fee I entered?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Because a position is opened and closed. Fee and slippage inputs are per side and counted twice. Spread is entered as the full quoted bid-ask width; half is allocated to entry and half to exit, so one full spread is counted across the round trip."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Is this free, and does it need an account?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "It is free with no account, signup, ads or calculator API request. Calculations run in your browser. Share links place the values you enter in the URL, so anyone or any server receiving that URL can read them."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I save or share a calculation?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Every value you type is written into the page address. Copy the link with the button on the Account row to reopen the same calculation. Treat the link as containing the inputs: opening or sharing it exposes those values to the recipient and the server that receives the URL."
+              }
+            }
+          ]
+        }
+      ]
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to calculator</a>
+    <header class="header" data-site-header></header>
+
+    <section class="site-frame">
+      <main id="main-content" tabindex="-1">
+        <!-- View 1: the calculator. Two balanced columns on wide screens. -->
+        <section class="view" id="calculator">
+          <div class="container view__inner">
+            <div class="view-head">
+              <h1>Position size &amp; risk calculator</h1>
+              <p>
+                For linear USDT/USDC-style perpetual estimates. Recalculates in
+                your browser; share links include your inputs in the URL.
+              </p>
+            </div>
+
+            <!-- Phone only: the three numbers people came for, pinned under
+                 the header so they update in view while the keyboard is up.
+                 Hidden from assistive tech because the cards below say the
+                 same thing with their units attached. -->
+            <div class="answer-bar" aria-hidden="true">
+              <div>
+                <span class="answer-bar__key">Size</span>
+                <span class="answer-bar__val" data-out="bar-size">&mdash;</span>
+              </div>
+              <div>
+                <span class="answer-bar__key">At risk</span>
+                <span class="answer-bar__val" data-out="bar-risk">&mdash;</span>
+              </div>
+              <div>
+                <span class="answer-bar__key">R:R</span>
+                <span class="answer-bar__val" data-out="bar-rr">&mdash;</span>
+              </div>
+            </div>
+
+            <div class="tool">
+              <!-- Inputs. Mirrored into the query string by calculator.js, so
+                   any state on this page is a link someone can send. -->
+              <form class="panel" id="calc-form" novalidate autocomplete="off">
+                <div class="form-group" role="group" aria-labelledby="g-account">
+                  <div class="group-head">
+                    <div class="group-head__label">
+                      <span class="form-group__title" id="g-account"
+                        >Account</span
+                      >
+                    </div>
+                    <div class="group-head__actions">
+                      <button
+                        class="icon-button"
+                        type="button"
+                        id="copy-link"
+                        title="Copy a link to this calculation"
+                        aria-label="Copy a link to this calculation"
+                      >
+                        <svg
+                          class="icon-button__idle"
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"
+                          />
+                          <path
+                            d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"
+                          />
+                        </svg>
+                        <svg
+                          class="icon-button__done"
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                        >
+                          <path d="M20 6 9 17l-5-5" />
+                        </svg>
+                      </button>
+                      <button
+                        class="icon-button"
+                        type="button"
+                        id="reset"
+                        title="Reset every input"
+                        aria-label="Reset every input"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M3 12a9 9 0 1 0 3-6.7" />
+                          <path d="M3 4v5h5" />
+                        </svg>
+                      </button>
+                      <span
+                        class="visually-hidden"
+                        id="copy-status"
+                        role="status"
+                      ></span>
+                    </div>
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="f-equity"
+                        >Equity (quote)</label
+                      >
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="f-equity"
+                          aria-describedby="error-equity"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="10000"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="error-equity"
+                        data-error="equity"
+                        hidden
+                      ></p>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="f-risk">Risk (%)</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input field__input--unit"
+                          id="f-risk"
+                          aria-describedby="error-risk"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="1"
+                        />
+                        <span class="field__unit" aria-hidden="true">%</span>
+                      </div>
+                      <p
+                        class="field__error"
+                        id="error-risk"
+                        data-error="risk"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-group" role="group" aria-labelledby="g-trade">
+                  <div class="group-head">
+                    <div class="group-head__label">
+                      <span class="form-group__title" id="g-trade">Trade</span>
+                    </div>
+                  </div>
+
+                  <div class="field-row field-row--side">
+                    <div class="field">
+                      <span class="field__label" id="l-side">Side</span>
+                      <div
+                        class="segmented"
+                        role="radiogroup"
+                        aria-labelledby="l-side"
+                      >
+                        <input
+                          type="radio"
+                          name="side"
+                          id="f-side-long"
+                          value="long"
+                          checked
+                        />
+                        <label for="f-side-long">Long</label>
+                        <input
+                          type="radio"
+                          name="side"
+                          id="f-side-short"
+                          value="short"
+                        />
+                        <label for="f-side-short">Short</label>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="f-leverage"
+                        >Leverage (&times;)</label
+                      >
+                      <div class="field__control">
+                        <input
+                          class="field__input field__input--unit"
+                          id="f-leverage"
+                          aria-describedby="error-leverage"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="1"
+                        />
+                        <span class="field__unit" aria-hidden="true">&times;</span>
+                      </div>
+                      <p
+                        class="field__error"
+                        id="error-leverage"
+                        data-error="leverage"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+
+                  <div class="field-row field-row--three">
+                    <div class="field">
+                      <label class="field__label" for="f-entry">Entry</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="f-entry"
+                          aria-describedby="error-entry"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="65000"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="error-entry"
+                        data-error="entry"
+                        hidden
+                      ></p>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="f-stop">Stop</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="f-stop"
+                          aria-describedby="error-stop"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="63500"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="error-stop"
+                        data-error="stop"
+                        hidden
+                      ></p>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="f-target">Target</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="f-target"
+                          aria-describedby="error-target"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="68000"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="error-target"
+                        data-error="target"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-group" role="group" aria-labelledby="g-costs">
+                  <div class="group-head">
+                    <div class="group-head__label">
+                      <span class="form-group__title" id="g-costs">Costs</span>
+                      <span class="form-group__note">1 bp = 0.01%</span>
+                    </div>
+                  </div>
+
+                  <div class="field-row field-row--three field-row--costs">
+                    <div class="field">
+                      <label class="field__label" for="f-fee"
+                        >Fee (bp per side)</label
+                      >
+                      <div class="field__control">
+                        <input
+                          class="field__input field__input--unit"
+                          id="f-fee"
+                          aria-describedby="error-fee"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="5"
+                        />
+                        <span class="field__unit" aria-hidden="true">bp</span>
+                      </div>
+                      <p
+                        class="field__error"
+                        id="error-fee"
+                        data-error="fee"
+                        hidden
+                      ></p>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="f-spread"
+                        >Spread (bp full width)</label
+                      >
+                      <div class="field__control">
+                        <input
+                          class="field__input field__input--unit"
+                          id="f-spread"
+                          aria-describedby="error-spread"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="2"
+                        />
+                        <span class="field__unit" aria-hidden="true">bp</span>
+                      </div>
+                      <p
+                        class="field__error"
+                        id="error-spread"
+                        data-error="spread"
+                        hidden
+                      ></p>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="f-slippage"
+                        >Slippage (bp per side)</label
+                      >
+                      <div class="field__control">
+                        <input
+                          class="field__input field__input--unit"
+                          id="f-slippage"
+                          aria-describedby="error-slippage"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="2"
+                        />
+                        <span class="field__unit" aria-hidden="true">bp</span>
+                      </div>
+                      <p
+                        class="field__error"
+                        id="error-slippage"
+                        data-error="slippage"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  class="form-group"
+                  role="group"
+                  aria-labelledby="g-funding"
+                >
+                  <div class="group-head">
+                    <div class="group-head__label">
+                      <span class="form-group__title" id="g-funding"
+                        >Funding</span
+                      >
+                      <span class="form-group__note"
+                        >use the venue's settlement schedule</span
+                      >
+                    </div>
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="f-funding"
+                        >Rate (% per interval)</label
+                      >
+                      <div class="field__control">
+                        <input
+                          class="field__input field__input--unit"
+                          id="f-funding"
+                          aria-describedby="error-funding"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="0.01"
+                        />
+                        <span class="field__unit" aria-hidden="true">%</span>
+                      </div>
+                      <p
+                        class="field__error"
+                        id="error-funding"
+                        data-error="funding"
+                        hidden
+                      ></p>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="f-intervals"
+                        >Settlement count</label
+                      >
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="f-intervals"
+                          aria-describedby="error-intervals"
+                          type="text"
+                          inputmode="numeric"
+                          placeholder="3"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="error-intervals"
+                        data-error="intervals"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                </div>
+              </form>
+
+              <div class="results-pane">
+                <div class="results-head">
+                  <div class="results-head__left">
+                    <h2 class="results-title">Results</h2>
+                    <span class="tag"><span class="tag__dot"></span>Local</span>
+                  </div>
+                  <p
+                    class="results-status"
+                    id="calc-status"
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
+                  >
+                    Enter equity, entry and stop to see results.
+                  </p>
+                </div>
+                <p
+                  class="visually-hidden"
+                  id="calc-announcement"
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                ></p>
+
+                <section class="results" aria-label="Calculated results">
+                  <article class="result result--raised">
+                    <h3 class="result__label">Position size</h3>
+                    <p class="result__value">
+                      <span data-out="size">&mdash;</span>
+                      <span class="result__unit">base units</span>
+                    </p>
+                    <p class="result__sub">
+                      <span data-out="size-notional">&mdash;</span> quote
+                      notional
+                    </p>
+                    <p class="result__note" data-note="size" hidden></p>
+                  </article>
+
+                  <article class="result result--raised">
+                    <h3 class="result__label">Amount at risk</h3>
+                    <p class="result__value">
+                      <span data-out="risk-amount">&mdash;</span>
+                      <span class="result__unit">quote</span>
+                    </p>
+                    <p class="result__sub">
+                      <span data-out="risk-sub"
+                        >price loss plus modeled costs; funding separate</span
+                      >
+                    </p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Liquidation (approx.)</h3>
+                    <p class="result__value">
+                      <span class="is-warning" data-out="liq">&mdash;</span>
+                    </p>
+                    <p class="result__sub">
+                      <span data-out="liq-sub">&mdash;</span> from entry
+                    </p>
+                    <p class="result__note">
+                      Generic linear quote-margined estimate. Isolated margin,
+                      illustrative 0.5% maintenance margin; fees excluded.
+                    </p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Break-even price</h3>
+                    <p class="result__value">
+                      <span data-out="be">&mdash;</span>
+                    </p>
+                    <p class="result__sub">
+                      <span data-out="be-sub">&mdash;</span> from entry
+                    </p>
+                    <p class="result__note">
+                      Modeled round-trip cost only; funding is separate.
+                    </p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Round-trip cost</h3>
+                    <p class="result__value">
+                      <span data-out="cost-bps">&mdash;</span>
+                      <span class="result__unit">bp</span>
+                    </p>
+                    <p class="result__sub">
+                      <span data-out="cost-quote">&mdash;</span> quote,
+                      modeled in and out
+                    </p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Funding over the hold</h3>
+                    <p class="result__value">
+                      <span data-out="funding">&mdash;</span>
+                      <span class="result__unit" data-out="funding-unit"
+                        >quote</span
+                      >
+                    </p>
+                    <p class="result__sub">
+                      <span data-out="funding-sub"
+                        >estimated from entry notional</span
+                      >
+                    </p>
+                  </article>
+
+                  <article class="result result--wide">
+                    <h3 class="result__label">Risk to reward</h3>
+                    <p class="result__value">
+                      <span data-out="rr-gross">&mdash;</span>
+                      <span class="result__unit">gross</span>
+                    </p>
+                    <p class="result__sub">
+                      <span data-out="rr-net">&mdash;</span> cost-adjusted;
+                      funding separate
+                    </p>
+                    <p class="result__note" data-note="rr" hidden></p>
+                  </article>
+                </section>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 2: the working. Same numbers, shown as arithmetic. -->
+        <section class="view" id="formulas">
+          <div class="container view__inner">
+            <div class="view-head">
+              <h2>The working</h2>
+              <p>
+                Every result above, first as the expression and then as the
+                same expression with your own numbers substituted in. These
+                update with the calculator.
+              </p>
+            </div>
+
+            <!-- The dt strings mirror the `formula` fields in
+                 _tools/js/calculator.js, which overwrites them once it runs so
+                 the two cannot drift. -->
+            <div class="formulas">
+              <div class="formula">
+                <h3 class="formula__label">Position size</h3>
+                <dl>
+                  <dt data-template="t-size">
+                    size = (equity &times; risk%) &divide; (|entry &minus;
+                    stop| + modeled cost distance)
+                  </dt>
+                  <dd data-out="f-size">&mdash;</dd>
+                  <dt>notional = size &times; entry</dt>
+                  <dd data-out="f-notional">&mdash;</dd>
+                </dl>
+              </div>
+
+              <div class="formula">
+                <h3 class="formula__label">Amount at risk</h3>
+                <dl>
+                  <dt>
+                    risk budget = loss at stop + modeled round-trip cost;
+                    funding is separate
+                  </dt>
+                  <dd data-out="f-risk">&mdash;</dd>
+                </dl>
+              </div>
+
+              <div class="formula">
+                <h3 class="formula__label">Liquidation price</h3>
+                <dl>
+                  <dt data-template="t-liq">
+                    long liq &asymp; entry &times; (1 &minus; 1 &divide;
+                    leverage) &divide; (1 &minus; MMR); short uses plus
+                  </dt>
+                  <dd data-out="f-liq">&mdash;</dd>
+                </dl>
+              </div>
+
+              <div class="formula">
+                <h3 class="formula__label">Break-even price</h3>
+                <dl>
+                  <dt data-template="t-be">
+                    break-even = entry &times; (1 + dir &times; cost bps
+                    &divide; 10000)
+                  </dt>
+                  <dd data-out="f-be">&mdash;</dd>
+                </dl>
+              </div>
+
+              <div class="formula">
+                <h3 class="formula__label">Round-trip cost</h3>
+                <dl>
+                  <dt data-template="t-cost">
+                    cost = notional &times; 2 &times; (fee + spread &divide; 2 +
+                    slippage)
+                  </dt>
+                  <dd data-out="f-cost-bps">&mdash;</dd>
+                  <dd data-out="f-cost-quote">&mdash;</dd>
+                </dl>
+              </div>
+
+              <div class="formula">
+                <h3 class="formula__label">Funding</h3>
+                <dl>
+                  <dt data-template="t-funding">
+                    funding estimate = entry notional &times; rate &times;
+                    intervals
+                  </dt>
+                  <dd data-out="f-funding">&mdash;</dd>
+                </dl>
+              </div>
+
+              <div class="formula">
+                <h3 class="formula__label">Risk to reward</h3>
+                <dl>
+                  <dt data-template="t-rr">
+                    net R:R = (reward distance &minus; cost distance) &divide;
+                    (stop distance + cost distance)
+                  </dt>
+                  <dd data-out="f-rr-gross">&mdash;</dd>
+                  <dd data-out="f-rr-net">&mdash;</dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 3: what the numbers assume. -->
+        <section class="view" id="method">
+          <div class="container view__inner">
+            <div class="view-head">
+              <h2>Method and assumptions</h2>
+              <p>What each figure includes, and where it stops being exact.</p>
+            </div>
+
+            <dl class="method-grid">
+              <div class="method-card">
+                <span class="method-card__index">01</span>
+                <dt>Position size</dt>
+                <dd>
+                  The risk budget divided by stop distance plus the modeled
+                  round-trip cost as a price distance. This keeps the price loss
+                  at the stop plus fees, spread and slippage within the budget.
+                  Funding stays separate. Leverage changes required margin and
+                  liquidation, not this risk-based size.
+                </dd>
+              </div>
+
+              <div class="method-card">
+                <span class="method-card__index">02</span>
+                <dt>Fees, spread and slippage</dt>
+                <dd>
+                  Fee and slippage are entered per side and counted twice. Spread is
+                  the full quoted bid-ask width: half is allocated to entry and half
+                  to exit, so the round trip counts one full spread.
+                </dd>
+              </div>
+
+              <div class="method-card">
+                <span class="method-card__index">03</span>
+                <dt>Funding</dt>
+                <dd>
+                  Entry notional multiplied by the entered rate per interval and
+                  whole settlement count. This is an estimate because schedules,
+                  rates and position notional can change. A positive rate means a
+                  long pays and a short receives; a negative rate reverses that.
+                </dd>
+              </div>
+
+              <div class="method-card">
+                <span class="method-card__index">04</span>
+                <dt>Liquidation price</dt>
+                <dd>
+                  A generic linear quote-margined estimate using isolated margin,
+                  an illustrative fixed 0.5% maintenance margin rate, and no fees,
+                  extra margin or tier deduction. It solves initial margin plus
+                  unrealized P&amp;L equal to maintenance margin. The 0.5% value is
+                  not sourced from a venue. Cross margin, inverse contracts and
+                  venue-specific mark-price rules need different calculations.
+                </dd>
+              </div>
+
+              <div class="method-card">
+                <span class="method-card__index">05</span>
+                <dt>Break-even</dt>
+                <dd>
+                  The price that repays the round-trip cost. Funding is shown as its
+                  own figure rather than folded in, because it depends on how long the
+                  position is actually held.
+                </dd>
+              </div>
+
+              <div class="method-card">
+                <span class="method-card__index">06</span>
+                <dt>Risk to reward</dt>
+                <dd>
+                  Gross is the distance to target over the distance to stop. Net
+                  converts the modeled round-trip cost into a price distance,
+                  subtracts it from reward and adds it to risk. Funding is shown
+                  separately.
+                </dd>
+              </div>
+
+              <div class="method-card">
+                <span class="method-card__index">07</span>
+                <dt>Direction</dt>
+                <dd>
+                  A long needs its stop below entry and its target above it, and a
+                  short the reverse. Anything else is rejected rather than turned into
+                  a number that looks right and is not.
+                </dd>
+              </div>
+
+              <div class="method-card">
+                <span class="method-card__index">08</span>
+                <dt>Where this runs</dt>
+                <dd>
+                  The calculator makes no API request and uses no account or price
+                  feed. Your numbers live in the address bar so a link can restore
+                  the calculation. Opening or sharing that URL exposes its values
+                  to the recipient and the server that receives it.
+                </dd>
+              </div>
+
+              <div class="method-card">
+                <span class="method-card__index">09</span>
+                <dt>What it is not</dt>
+                <dd>
+                  Arithmetic on the values you type. It does not read your exchange,
+                  check whether a price is realistic, or recommend a trade.
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+
+        <!-- View 4: the questions people arrive with. -->
+        <section class="view" id="faq">
+          <div class="container view__inner">
+            <div class="view-head">
+              <h2>Questions</h2>
+              <p>The things people ask before they trust a number.</p>
+            </div>
+
+            <div class="faq-list">
+              <details class="faq-item" name="faq">
+                <summary>How do I calculate position size from a stop loss?</summary>
+                <p>
+                  Multiply your account equity by the percentage you are willing to
+                  risk to get a quote-currency budget. Divide that budget by stop
+                  distance plus the modeled round-trip cost expressed as a price
+                  distance. The result is base units; multiplying it by entry gives
+                  notional. Funding stays separate.
+                </p>
+              </details>
+
+              <details class="faq-item" name="faq">
+                <summary>What is a basis point?</summary>
+                <p>
+                  One basis point is one hundredth of a percent, so 1 bp is 0.01% and
+                  100 bps is 1%. Exchange fees are usually quoted this way: a 0.05%
+                  taker fee is 5 bps.
+                </p>
+              </details>
+
+              <details class="faq-item" name="faq">
+                <summary>How is the liquidation price calculated?</summary>
+                <p>
+                  This page estimates a linear quote-margined perpetual using
+                  isolated margin, an illustrative fixed 0.5% maintenance margin
+                  rate, and no fees, extra margin or tier deduction. It solves
+                  initial margin plus unrealized P&amp;L equal to maintenance margin;
+                  the 0.5% value is not sourced from a venue. Cross margin, inverse
+                  contracts and venue-specific rules use different calculations,
+                  so the result is labelled approximate.
+                </p>
+              </details>
+
+              <details class="faq-item" name="faq">
+                <summary>Does this calculator include perpetual funding?</summary>
+                <p>
+                  Yes. Enter the funding rate per interval and the whole number of
+                  funding settlements expected while the position is held, using
+                  the schedule for that venue and pair. The estimate uses entry
+                  notional. While the rate is positive a long pays and a short
+                  receives; a negative rate reverses that.
+                </p>
+              </details>
+
+              <details class="faq-item" name="faq">
+                <summary>What is the difference between gross and net risk-to-reward?</summary>
+                <p>
+                  Gross is the distance from entry to target divided by the distance
+                  from entry to stop, with no costs applied. Net converts the
+                  modeled round-trip cost into a price distance, subtracts it
+                  from reward and adds it to risk. Funding stays separate.
+                </p>
+              </details>
+
+              <details class="faq-item" name="faq">
+                <summary>Why is the round-trip cost double the fee I entered?</summary>
+                <p>
+                  Because a position is opened and closed. Fee and slippage inputs
+                  are per side and counted twice. Spread is the full quoted bid-ask
+                  width; half is allocated to entry and half to exit, so one full
+                  spread is counted across the round trip.
+                </p>
+              </details>
+
+              <details class="faq-item" name="faq">
+                <summary>Is this free, and does it need an account?</summary>
+                <p>
+                  It is free with no account, no signup and no ads. Every calculation
+                  runs in your browser without a calculator API request. Share
+                  links put your inputs in the URL, so treat the URL as containing
+                  those values.
+                </p>
+              </details>
+
+              <details class="faq-item" name="faq">
+                <summary>Can I save or share a calculation?</summary>
+                <p>
+                  Every value you type is written into the page address. Copy the link
+                  with the button on the Account row to reopen the same calculation
+                  later. Opening or sharing it exposes those values to the recipient
+                  and the server that receives the URL.
+                </p>
+              </details>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer" data-site-footer></footer>
+    </section>
+
+    <script src="_tools/js/calculator.js"></script>
+    <script src="_tools/js/site.js"></script>
+  </body>
+</html>

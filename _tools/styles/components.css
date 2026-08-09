@@ -1,0 +1,962 @@
+/* Shared shell plus the calculator surface.
+
+   Structure every page follows:
+
+     <header class="header" data-site-header>
+     <section class="site-frame">   page content and footer
+       <main id="main-content"> … </main>
+       <footer class="footer" data-site-footer>
+     </section>
+
+   The page is a deck of full-height views. The first is the calculator with
+   balanced input and result columns; formulas, method and FAQ follow as their
+   own views. The document, not an inner shell, owns scrolling. */
+
+/* ------------------------------------------------------------------- shell */
+
+.site-frame {
+  display: flex;
+  min-height: calc(100svh - var(--header-h));
+  flex-direction: column;
+}
+
+.site-frame > main {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+/* ------------------------------------------------------------------ header */
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  height: var(--header-h);
+  border-bottom: var(--bw-1) solid var(--border);
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+
+.header-inner {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+
+.logo {
+  display: inline-flex;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  align-items: center;
+  gap: 0.4em;
+  color: var(--text);
+  font-size: 1.02rem;
+  font-weight: var(--fw-7);
+  letter-spacing: -0.02em;
+}
+
+/* Two candles, one up and one down. Fixed hues on purpose: green and red are
+   the mark, not a theme colour, so they hold in either skin. */
+.logo-mark {
+  width: 1.24em;
+  height: 1.24em;
+  flex: 0 0 auto;
+}
+
+.mark-up {
+  fill: #22c55e;
+}
+
+.mark-down {
+  fill: #e5484d;
+}
+
+.nav {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--sp-5);
+}
+
+.nav-link {
+  display: inline-flex;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+  font-size: var(--fs-2);
+  font-weight: var(--fw-6);
+  white-space: nowrap;
+  transition: color var(--tr-2);
+}
+
+.nav-link:hover {
+  color: var(--text);
+}
+
+.nav-out {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-left: 4px;
+  vertical-align: -1px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ------------------------------------------------------------------- views */
+
+.view {
+  display: flex;
+  min-height: calc(100svh - var(--header-h));
+  flex-direction: column;
+}
+
+.view__inner {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  /* A view shorter than the screen sits in the middle of it rather than
+     clinging to the top. Views taller than the screen grow instead, because
+     .view sets min-height and not height, so this never clips. */
+  justify-content: center;
+  padding-block: var(--sp-3);
+}
+
+.view-head {
+  margin-bottom: var(--sp-6);
+}
+
+.view-head h1 {
+  font-size: var(--fs-5);
+}
+
+.view-head h2 {
+  font-size: var(--fs-4);
+}
+
+.view-head p {
+  max-width: 70ch;
+  margin-top: var(--sp-2);
+  color: var(--text-2);
+  font-size: var(--fs-2);
+  line-height: 1.6;
+}
+
+/* ------------------------------------------------------------- switch bar */
+
+/* One chip holding all five, the way the long/short control holds two: the
+   container carries the outline and the selected switch carries the fill. */
+.switch-bar {
+  display: flex;
+  max-width: 100%;
+  align-self: start;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-5);
+  padding: 4px;
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--br-pill);
+  background: var(--bg);
+  /* Five labels will not fit a phone, so the chip scrolls inside its own
+     outline rather than wrapping into a second row. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.switch-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.switch {
+  flex: 0 0 auto;
+  min-height: var(--tap);
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--br-pill);
+  background: transparent;
+  color: var(--text-3);
+  font-size: var(--fs-2);
+  font-weight: var(--fw-6);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--tr-2), color var(--tr-2);
+}
+
+.switch:hover {
+  color: var(--text);
+}
+
+.switch[aria-selected="true"] {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* Every panel occupies the same cell, so the stack is as tall as the tallest
+   one and changing switch never changes the height of the page. */
+.tool-panels {
+  display: grid;
+  /* An implicit `auto` track sizes to the widest panel's max-content, which
+     on a phone pushes the whole page wider than the viewport. Pin the single
+     column to the container instead. */
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tool-panel {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+/* visibility rather than display, so the cell keeps its size. It also takes
+   the inactive panels out of the tab order and the accessibility tree, which
+   `display: none` would do but a plain opacity change would not. */
+.tool-panel--off {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* The panel heading sits under the switches, so it carries less weight than
+   the page title above them. */
+.tool-panel .view-head h2 {
+  font-size: var(--fs-4);
+}
+
+/* -------------------------------------------------------------------- tool */
+
+/* Half and half. The form is sized to fit its side without scrolling, so both
+   columns end at the same place and the view holds one screen. */
+.tool {
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--sp-5);
+}
+
+.panel {
+  padding: var(--sp-4) var(--sp-5);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--br-3);
+  background: var(--surface);
+}
+
+/* --------------------------------------------------------------- the form */
+
+.form-group + .form-group {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+}
+
+/* Semantic direction colours belong to this trading form, not the generic
+   segmented-control primitive. */
+.segmented input[value="long"]:checked + label {
+  background: rgba(var(--positive-rgb), 0.16);
+  color: var(--positive);
+}
+
+.segmented input[value="short"]:checked + label {
+  background: rgba(var(--negative-rgb), 0.16);
+  color: var(--negative);
+}
+
+.group-head {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+
+.group-head__label {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+
+.form-group__title {
+  color: var(--text-3);
+  font-size: var(--fs-0);
+  font-weight: var(--fw-7);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* The unit convention lives on the title row so it costs no vertical space. */
+.form-group__note {
+  min-width: 0;
+  color: var(--text-3);
+  font-size: var(--fs-0);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.group-head__actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.field-row--three {
+  --cols: 3;
+}
+
+.field-row + .field-row {
+  margin-top: var(--sp-3);
+}
+
+.field-row--side {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.clipboard-scratch {
+  position: fixed;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------- the answer strip */
+
+/* Phone only. The three numbers people came for, pinned under the header so
+   they update in view while the keyboard is up. */
+.answer-bar {
+  display: none;
+}
+
+.answer-bar__key {
+  display: block;
+  color: var(--text-3);
+  font-size: var(--fs-0);
+  font-weight: var(--fw-6);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.answer-bar__val {
+  display: block;
+  color: var(--text);
+  font-size: var(--fs-3);
+  font-weight: var(--fw-7);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ----------------------------------------------------------------- results */
+
+.results-head {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+
+.results-head__left {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.results-title {
+  color: var(--text-3);
+  font-size: var(--fs-0);
+  font-weight: var(--fw-7);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.results-status {
+  min-width: 0;
+  color: var(--text-3);
+  font-size: var(--fs-1);
+  text-align: right;
+}
+
+.results-status--warn {
+  color: var(--warning);
+}
+
+.results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.results-pane {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.results-pane .results {
+  flex: 1 1 auto;
+}
+
+/* Risk to reward is the conclusion, so it closes the grid across both
+   columns rather than leaving a hole. */
+.result--wide {
+  grid-column: 1 / -1;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--br-2);
+  background: var(--surface);
+}
+
+.result--raised {
+  background: var(--surface-2);
+}
+
+.result__label {
+  color: var(--text-3);
+  font-size: var(--fs-0);
+  font-weight: var(--fw-7);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.result__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 5px;
+  color: var(--text);
+  font-size: var(--fs-4);
+  font-weight: var(--fw-7);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.result--raised .result__value {
+  font-size: var(--fs-5);
+}
+
+.result__unit {
+  color: var(--text-3);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-6);
+  letter-spacing: 0;
+}
+
+.result__sub {
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+.result__note {
+  margin-top: var(--sp-2);
+  color: var(--text-3);
+  font-size: var(--fs-0);
+  line-height: 1.5;
+}
+
+.result__note--warn {
+  color: var(--warning);
+}
+
+.result__note[hidden] {
+  display: none;
+}
+
+/* Values borrow the semantic pair only where the sign carries meaning. */
+.is-positive {
+  color: var(--positive);
+}
+
+.is-negative {
+  color: var(--negative);
+}
+
+.is-warning {
+  color: var(--warning);
+}
+
+/* Nothing to show yet: quiet the placeholder so it does not read as a value. */
+.is-empty {
+  color: var(--text-3);
+  font-weight: var(--fw-5);
+}
+
+/* ---------------------------------------------------------------- formulas */
+
+/* Its own view. Every result on the calculator has an entry here: first the
+   expression, then the same expression with the entered numbers substituted
+   in. It shows the working, and it gives crawlers real text on an otherwise
+   interactive page. */
+.formulas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  align-content: start;
+  gap: var(--sp-3);
+}
+
+.formula {
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--br-2);
+  background: var(--surface);
+}
+
+.formula__label {
+  margin-bottom: var(--sp-2);
+  color: var(--text-3);
+  font-size: var(--fs-0);
+  font-weight: var(--fw-7);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.formula dt {
+  margin-top: var(--sp-2);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-0);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.formula dt:first-of-type {
+  margin-top: 0;
+}
+
+.formula dd {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------ method */
+
+/* Three across, three down, three down again. Nine entries rather than eight
+   so the grid closes instead of leaving a ragged last row. */
+.method-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--sp-3);
+}
+
+.method-card {
+  display: flex;
+  flex-direction: column;
+  padding: var(--sp-4);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--br-3);
+  background: var(--surface);
+}
+
+.method-card__index {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-0);
+  font-weight: var(--fw-6);
+  letter-spacing: 0.12em;
+}
+
+.method-card dt {
+  margin-top: var(--sp-2);
+  color: var(--text);
+  font-size: var(--fs-2);
+  font-weight: var(--fw-6);
+}
+
+.method-card dd {
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: var(--fs-1);
+  line-height: 1.65;
+}
+
+/* --------------------------------------------------------------------- FAQ */
+
+/* Native accordion. `name` on <details> makes it exclusive with no script;
+   browsers without that support simply let several stay open. Answers live in
+   the markup either way, which is what the FAQ schema needs.
+
+   No boxes or columns: questions read in one predictable sequence. The small
+   group breaks after items three and six make a long list easier to scan. */
+.faq-list {
+  display: flex;
+  width: 100%;
+  max-width: 900px;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.faq-item {
+  min-width: 0;
+}
+
+.faq-item:nth-child(3n):not(:last-child) {
+  margin-bottom: var(--sp-4);
+}
+
+.faq-item summary {
+  display: flex;
+  min-height: var(--tap);
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  color: var(--text);
+  font-size: var(--fs-2);
+  font-weight: var(--fw-6);
+  line-height: 1.45;
+  list-style: none;
+  cursor: pointer;
+  transition: color var(--tr-2);
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-item summary:hover,
+.faq-item[open] summary {
+  color: var(--accent);
+}
+
+/* Chevron drawn from two borders, so the markup stays a plain summary. */
+.faq-item summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  margin-top: 4px;
+  translate: 0 -2px;
+  rotate: 45deg;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  opacity: 0.5;
+  transition: rotate var(--tr-2), translate var(--tr-2);
+}
+
+.faq-item[open] summary::after {
+  translate: 0 2px;
+  rotate: 225deg;
+}
+
+.faq-item p {
+  margin-top: var(--sp-2);
+  color: var(--text-2);
+  font-size: var(--fs-1);
+  line-height: 1.7;
+}
+
+/* ------------------------------------------------------------------ footer */
+
+.footer {
+  /* flex-shrink must be off: `overflow: hidden` drops a flex item's automatic
+     minimum size to zero, and the frame would otherwise crush the whole
+     footer down to its padding. The hidden overflow is what clips the
+     watermark, so it stays. */
+  flex: 0 0 auto;
+  overflow: hidden;
+  padding-block: var(--sp-8) var(--sp-5);
+  background: var(--bg);
+}
+
+.footer-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr);
+  gap: var(--sp-8);
+}
+
+.footer-tag {
+  max-width: 34ch;
+  margin-top: var(--sp-4);
+  color: var(--text-2);
+  font-size: var(--fs-2);
+  line-height: 1.6;
+}
+
+/* The gradient definition is referenced by the Instagram icon, never drawn. */
+.social-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--sp-5);
+}
+
+/* Same chrome as the copy and reset controls in the form, so every icon on
+   the site sits in the same box. It cannot reuse .icon-button itself: those
+   glyphs are stroked and these are filled. */
+.social-link {
+  display: inline-flex;
+  width: var(--tap);
+  height: var(--tap);
+  align-items: center;
+  justify-content: center;
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--br-1);
+  background: transparent;
+  color: var(--text-3);
+  transition: background var(--tr-2), border-color var(--tr-2),
+    color var(--tr-2);
+}
+
+.social-link svg {
+  width: 15px;
+  height: 15px;
+}
+
+.social-link:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.footer-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-6);
+}
+
+.footer-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.footer-col-title {
+  margin-bottom: var(--sp-1);
+  color: var(--text-3);
+  font-size: var(--fs-0);
+  font-weight: var(--fw-7);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.footer-col a {
+  display: inline-flex;
+  width: fit-content;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  align-items: center;
+  color: var(--text-2);
+  font-size: var(--fs-2);
+  transition: color var(--tr-2);
+}
+
+.footer-col a:hover {
+  color: var(--text);
+}
+
+/* The brand watermark, between the columns and the base row. It dissolves
+   downward into the page rather than sitting at one flat opacity. */
+.footer-word {
+  margin-top: var(--sp-8);
+  color: var(--text);
+  font-size: clamp(4rem, 16.5vw, 15rem);
+  font-weight: var(--fw-7);
+  letter-spacing: -0.04em;
+  line-height: 0.8;
+  white-space: nowrap;
+  opacity: 0.07;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Only take the gradient where the text can actually be clipped to it;
+   otherwise the transparent fill would erase the word entirely. */
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .footer-word {
+    opacity: 1;
+    background: linear-gradient(
+      175deg,
+      rgba(var(--text-rgb), 0.16),
+      rgba(var(--text-rgb), 0.11) 38%,
+      rgba(var(--text-rgb), 0.02) 92%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+.footer-base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: var(--sp-6);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-1);
+}
+
+.footer-base a {
+  color: var(--text-2);
+}
+
+.footer-base a:hover {
+  color: var(--text);
+}
+
+/* -------------------------------------------------------------- responsive */
+
+@media (max-width: 1000px) {
+  .method-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .footer-top {
+    grid-template-columns: 1fr;
+    gap: var(--sp-6);
+  }
+
+  .nav {
+    gap: var(--sp-4);
+  }
+}
+
+/* Below this the two columns cannot hold their own width, so the tool
+   stacks and the pinned answer strip takes over from the split. */
+@media (max-width: 860px) {
+  .view {
+    min-height: 0;
+  }
+
+  /* minmax(0, …) rather than a bare 1fr: a plain fr track keeps an automatic
+     minimum of min-content, so a wide field row inside pushes the column past
+     the viewport instead of shrinking to it. */
+  .tool {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .results {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+
+  .answer-bar {
+    position: sticky;
+    top: var(--header-h);
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--sp-3);
+    margin-inline: calc(var(--gutter) * -1);
+    margin-bottom: var(--sp-4);
+    padding: var(--sp-3) var(--gutter);
+    border-top: var(--bw-1) solid var(--border);
+    border-bottom: var(--bw-1) solid var(--border);
+    background: var(--glass);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+  }
+
+}
+
+@media (max-width: 640px) {
+  .view__inner {
+    padding-block: var(--sp-4);
+  }
+
+  .method-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .panel {
+    padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  }
+
+  .field-row--side {
+    grid-template-columns: 1fr;
+  }
+
+  .field-row--side .segmented {
+    margin-bottom: var(--sp-3);
+  }
+
+  .results-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-1);
+    min-height: 0;
+  }
+
+  .results-status {
+    text-align: left;
+  }
+
+  .footer-cols {
+    grid-template-columns: 1fr;
+    gap: var(--sp-5);
+  }
+
+  .footer-base {
+    flex-direction: column;
+  }
+}
+
+/* The header is the only navigation now, so the links stay at every width
+   and shrink instead of disappearing. */
+@media (max-width: 560px) {
+  .field-row--costs {
+    grid-template-columns: 1fr;
+  }
+
+  .nav {
+    gap: var(--sp-3);
+  }
+
+  .nav-link {
+    font-size: var(--fs-1);
+  }
+
+  .logo {
+    font-size: 0.95rem;
+  }
+}
+
+/* Keep all four navigation targets usable on the narrowest supported phones.
+   The labelled home link remains a full tap target while hiding its visible
+   wordmark gives the links the room they need. */
+@media (max-width: 340px) {
+  .header .logo > span {
+    display: none;
+  }
+}

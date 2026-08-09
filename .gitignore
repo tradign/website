@@ -1,0 +1,13 @@
+.DS_Store
+.env*
+node_modules/
+.venv/
+.playwright-cli/
+output/
+coverage/
+dist/
+*.local.md
+*.private.md
+
+# Keep the repository rules trackable even when a machine-wide ignore lists it.
+!AGENTS.md

@@ -1,0 +1,28 @@
+name: Validate static site
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate source and publish artifact
+        run: |
+          node --check _tools/js/site.js
+          node --check _tools/js/calculator.js
+          node --check _tools/js/tools.js
+          node --check scripts/validate-static.mjs
+          node --check scripts/prepare-dist.mjs
+          node --test tests/calculator.test.js
+          node scripts/validate-static.mjs
+          node scripts/prepare-dist.mjs

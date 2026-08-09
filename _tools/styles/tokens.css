@@ -1,0 +1,122 @@
+/* Design tokens for tradign.com.
+
+   One theme, two skins. Dark is the default and the light block overrides it
+   under prefers-color-scheme, so the page follows the device with no toggle,
+   no stored preference, and no flash on first paint.
+
+   The surfaces are warm neutrals rather than blue-greys, matching the Pridie
+   and Incline sites. Chroma is spent only where it means something: green and
+   red for long/short and paid/received, amber for the liquidation threshold,
+   one blue for focus and links. Nothing page specific belongs here. */
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces, from the page floor upward. */
+  --bg: #131313;
+  --surface: #1f1f1f;
+  --surface-2: #2c2c2a;
+
+  --border: #2c2c2a;
+  --border-strong: #3d3d39;
+
+  /* Text, from primary to the quietest supporting line. */
+  --text: #f2f2ef;
+  --text-rgb: 242, 242, 239;
+  --text-2: #b4b4ad;
+  /* AA for small text on every current dark surface (5.44:1 minimum). */
+  --text-3: #a2a29a;
+
+  --accent: #3b9bff;
+  --accent-rgb: 59, 155, 255;
+  --accent-soft: rgba(59, 155, 255, 0.14);
+  --positive: #22c55e;
+  --positive-rgb: 34, 197, 94;
+  /* AA for small text on every current dark surface, including field errors. */
+  --negative: #f26b70;
+  --negative-rgb: 242, 107, 112;
+  --warning: #e8a33d;
+
+  /* Frosted header. */
+  --glass: rgba(19, 19, 19, 0.72);
+
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    monospace;
+
+  --fs-0: 0.6875rem;
+  --fs-1: 0.75rem;
+  --fs-2: 0.875rem;
+  --fs-3: 1rem;
+  --fs-4: 1.25rem;
+  --fs-5: 1.625rem;
+
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-8: 72px;
+
+  --br-1: 6px;
+  --br-2: 10px;
+  --br-3: 14px;
+  --br-pill: 999px;
+
+  --bw-1: 1px;
+  --bw-3: 2px;
+
+  --fw-5: 500;
+  --fw-6: 600;
+  --fw-7: 700;
+
+  --tr-2: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  --header-h: 56px;
+  --measure: 1320px;
+  --gutter: 24px;
+
+  /* Touch targets. 44px is the smallest comfortable tap area on a phone. */
+  --tap: 44px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+
+    --bg: #f9f9f7;
+    --surface: #f7f7f5;
+    --surface-2: #f0efeb;
+
+    --border: #e4e3dc;
+    --border-strong: #d2d0c7;
+
+    --text: #131313;
+    --text-rgb: 19, 19, 19;
+    --text-2: #56554f;
+    /* AA for small text on every current light surface (5.07:1 minimum). */
+    --text-3: #67655e;
+
+    /* Darkened so accent, positive, negative and warning still clear 4.5:1 as
+       text on a near-white surface. The dark values do not. */
+    --accent: #1c5fa6;
+    --accent-rgb: 28, 95, 166;
+    --accent-soft: rgba(28, 95, 166, 0.1);
+    --positive: #15803d;
+    --positive-rgb: 21, 128, 61;
+    --negative: #b91c1c;
+    --negative-rgb: 185, 28, 28;
+    --warning: #9a6408;
+
+    --glass: rgba(249, 249, 247, 0.74);
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --header-h: 52px;
+    --gutter: 16px;
+  }
+}

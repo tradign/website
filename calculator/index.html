@@ -1,0 +1,1383 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Trading Calculators: PnL, Average Entry, Margin | tradign</title>
+    <meta
+      name="description"
+      content="Five free trading calculators in one page: profit and loss, average entry, margin and liquidation, target exit price, and win rate expectancy. No signup."
+    />
+    <link rel="canonical" href="https://tradign.com/calculator/" />
+    <meta property="og:title" content="Trading Calculators | tradign" />
+    <meta
+      property="og:description"
+      content="Profit and loss, average entry, margin and liquidation, target exit price, and win rate expectancy."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://tradign.com/calculator/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Trading Calculators | tradign" />
+    <meta
+      name="twitter:description"
+      content="Profit and loss, average entry, margin and liquidation, target exit price, and win rate expectancy."
+    />
+    <meta
+      name="theme-color"
+      content="#131313"
+      media="(prefers-color-scheme: dark)"
+    />
+    <meta
+      name="theme-color"
+      content="#f9f9f7"
+      media="(prefers-color-scheme: light)"
+    />
+    <link rel="icon" href="../_tools/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../_tools/styles/tokens.css" />
+    <link rel="stylesheet" href="../_tools/styles/reset.css" />
+    <link rel="stylesheet" href="../_tools/styles/primitives.css" />
+    <link rel="stylesheet" href="../_tools/styles/components.css" />
+    <script type="application/ld+json">
+{
+              "@context": "https://schema.org",
+              "@type": "FAQPage",
+              "mainEntity": [
+                      {
+                              "@type": "Question",
+                              "name": "How do I calculate profit and loss on a perpetual trade?",
+                              "acceptedAnswer": {
+                                      "@type": "Answer",
+                                      "text": "Multiply your size in base units by the difference between exit and entry, with the sign flipped for a short. That is the gross result. Subtract the fees, spread and slippage paid on the way in and again on the way out to get the net, which is what actually reaches the account."
+                              }
+                      },
+                      {
+                              "@type": "Question",
+                              "name": "What is return on margin, and why is it larger than the price move?",
+                              "acceptedAnswer": {
+                                      "@type": "Answer",
+                                      "text": "Return on margin measures the net result against the margin the entry locked up rather than against the full position value. Because leverage means the margin is a fraction of the notional, the same price move shows as a larger percentage. Venues usually label this ROE."
+                              }
+                      },
+                      {
+                              "@type": "Question",
+                              "name": "How do I work out my average entry after adding to a position?",
+                              "acceptedAnswer": {
+                                      "@type": "Answer",
+                                      "text": "Add up what every fill cost, which is units multiplied by price for each one, then divide by the total units held. Larger fills pull the average further than small ones, so it is a weighted average and not the midpoint between your prices."
+                              }
+                      },
+                      {
+                              "@type": "Question",
+                              "name": "How much margin does a position need?",
+                              "acceptedAnswer": {
+                                      "@type": "Answer",
+                                      "text": "Initial margin is the position notional divided by the leverage, where notional is size multiplied by entry price. Maintenance margin is a much smaller fraction of notional that the position must keep above; this page uses an illustrative 0.5% for that."
+                              }
+                      },
+                      {
+                              "@type": "Question",
+                              "name": "What leverage can I use for a given liquidation distance?",
+                              "acceptedAnswer": {
+                                      "@type": "Answer",
+                                      "text": "Choose how far you want liquidation to sit from entry, and the ceiling is the highest leverage whose liquidation price is still at least that far away. It is the liquidation formula solved for leverage instead of price, so the two always agree. The long and short answers differ."
+                              }
+                      },
+                      {
+                              "@type": "Question",
+                              "name": "What exit price do I need for a specific profit?",
+                              "acceptedAnswer": {
+                                      "@type": "Answer",
+                                      "text": "Take the profit and loss identity and solve it for the exit instead of the result. The answer has to include the round turn, because the fees are charged whether or not the target is reached, so the required move is always a little further than the raw profit divided by size."
+                              }
+                      },
+                      {
+                              "@type": "Question",
+                              "name": "What is expectancy in trading?",
+                              "acceptedAnswer": {
+                                      "@type": "Answer",
+                                      "text": "Expectancy is the average result of one trade expressed in R, where 1R is the amount risked. Multiply the win rate by the average win in R, subtract the loss rate multiplied by the average loss in R, and the result is what one trade is worth on average across a long enough sample."
+                              }
+                      },
+                      {
+                              "@type": "Question",
+                              "name": "What win rate does a 2:1 payoff need to break even?",
+                              "acceptedAnswer": {
+                                      "@type": "Answer",
+                                      "text": "One third, or 33.33%. The break-even win rate is the average loss divided by the sum of the average win and the average loss, so a payoff of two units won against one unit lost breaks even at 1 / (2 + 1). A larger payoff lowers the win rate needed."
+                              }
+                      }
+              ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="header" data-site-header></header>
+
+    <section class="site-frame">
+      <main id="main-content" tabindex="-1">
+        <section class="view" id="calculators">
+          <div class="container view__inner">
+            <div class="view-head">
+              <h1>Trading calculators</h1>
+              <p>
+                Five estimates for linear USDT/USDC-style perpetuals, beside
+                the position sizer on the home page. Each switch keeps its own
+                inputs in the address, so any result is a link.
+              </p>
+            </div>
+
+            <div
+              class="switch-bar"
+              role="tablist"
+              aria-label="Calculators"
+              data-switches
+            >
+          <button
+            class="switch"
+            type="button"
+            role="tab"
+            id="tab-pnl"
+            aria-controls="panel-pnl"
+            aria-selected="true"
+            tabindex="0"
+            data-tab="pnl"
+          >
+            Profit &amp; loss
+          </button>
+          <button
+            class="switch"
+            type="button"
+            role="tab"
+            id="tab-avg"
+            aria-controls="panel-avg"
+            aria-selected="false"
+            tabindex="-1"
+            data-tab="avg"
+          >
+            Average entry
+          </button>
+          <button
+            class="switch"
+            type="button"
+            role="tab"
+            id="tab-margin"
+            aria-controls="panel-margin"
+            aria-selected="false"
+            tabindex="-1"
+            data-tab="margin"
+          >
+            Margin &amp; liquidation
+          </button>
+          <button
+            class="switch"
+            type="button"
+            role="tab"
+            id="tab-target"
+            aria-controls="panel-target"
+            aria-selected="false"
+            tabindex="-1"
+            data-tab="target"
+          >
+            Target exit
+          </button>
+          <button
+            class="switch"
+            type="button"
+            role="tab"
+            id="tab-edge"
+            aria-controls="panel-edge"
+            aria-selected="false"
+            tabindex="-1"
+            data-tab="edge"
+          >
+            Win rate &amp; edge
+          </button>
+            </div>
+
+            <!-- Every panel stays in the same grid cell, so the block is as
+                 tall as the tallest calculator and switching never moves the
+                 page. The inactive ones are visibility:hidden, which also
+                 takes them out of the tab order and the a11y tree. -->
+            <div class="tool-panels">
+            <div
+              class="tool-panel"
+              id="panel-pnl"
+              role="tabpanel"
+              tabindex="0"
+              aria-labelledby="tab-pnl"
+              data-panel="pnl"
+            >
+          <div class="view-head">
+            <h2>Profit and loss calculator</h2>
+            <p>What a closed trade actually returned once both sides of the round turn are paid.</p>
+          </div>
+
+          <div class="tool">
+            <form class="panel" id="form-pnl" novalidate autocomplete="off">
+                <div class="form-group" role="group" aria-labelledby="g-pnl-position">
+                  <div class="group-head">
+                    <div class="group-head__label">
+                      <span class="form-group__title" id="g-pnl-position">Position</span>
+                    </div>
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field">
+                      <span class="field__label" id="l-pnl-side">Side</span>
+                      <div
+                        class="segmented"
+                        role="radiogroup"
+                        aria-labelledby="l-pnl-side"
+                      >
+                        <input
+                          type="radio"
+                          name="pnl-side"
+                          id="t-pnl-side-long"
+                          value="long"
+                          checked
+                        />
+                        <label for="t-pnl-side-long">Long</label>
+                        <input
+                          type="radio"
+                          name="pnl-side"
+                          id="t-pnl-side-short"
+                          value="short"
+                        />
+                        <label for="t-pnl-side-short">Short</label>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="t-pnl-entry">Entry price</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="t-pnl-entry"
+                          aria-describedby="e-pnl-entry"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="65000"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-pnl-entry"
+                        data-error="pnl-entry"
+                        hidden
+                      ></p>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="t-pnl-exit">Exit price</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="t-pnl-exit"
+                          aria-describedby="e-pnl-exit"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="68000"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-pnl-exit"
+                        data-error="pnl-exit"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="t-pnl-units">Size (base units)</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="t-pnl-units"
+                          aria-describedby="e-pnl-units"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="0.25"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-pnl-units"
+                        data-error="pnl-units"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-group" role="group" aria-labelledby="g-pnl-margin-and-cost">
+                  <div class="group-head">
+                    <div class="group-head__label">
+                      <span class="form-group__title" id="g-pnl-margin-and-cost">Margin and cost</span>
+                      <span class="form-group__note">cost is per side: fee + half spread + slippage</span>
+                    </div>
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="t-pnl-leverage">Leverage</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input field__input--unit"
+                          id="t-pnl-leverage"
+                          aria-describedby="e-pnl-leverage"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="10"
+                        />
+                        <span class="field__unit" aria-hidden="true">×</span>
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-pnl-leverage"
+                        data-error="pnl-leverage"
+                        hidden
+                      ></p>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="t-pnl-cost">Cost per side</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input field__input--unit"
+                          id="t-pnl-cost"
+                          aria-describedby="e-pnl-cost"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="8"
+                        />
+                        <span class="field__unit" aria-hidden="true">bp</span>
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-pnl-cost"
+                        data-error="pnl-cost"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                </div>
+            </form>
+
+            <div class="results-pane">
+              <div class="results-head">
+                <div class="results-head__left">
+                  <h3 class="results-title">Results</h3>
+                  <span class="tag"><span class="tag__dot"></span>Live</span>
+                </div>
+                <p class="results-status" data-status="pnl" aria-live="polite"></p>
+              </div>
+
+              <section class="results" aria-label="Profit and loss calculator results">
+                  <article class="result result--raised">
+                    <h3 class="result__label">Net profit and loss</h3>
+                    <p class="result__value">
+                      <span data-out="pnl-net">&mdash;</span>
+                      <span class="result__unit">quote</span>
+                    </p>
+                    <p class="result__sub">gross less the round turn</p>
+                  </article>
+
+                  <article class="result result--raised">
+                    <h3 class="result__label">Return on margin</h3>
+                    <p class="result__value">
+                      <span data-out="pnl-roe">&mdash;</span>
+                    </p>
+                    <p class="result__sub">on the margin the entry required</p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Gross profit and loss</h3>
+                    <p class="result__value">
+                      <span data-out="pnl-gross">&mdash;</span>
+                      <span class="result__unit">quote</span>
+                    </p>
+                    <p class="result__sub">price move only</p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Round-turn cost</h3>
+                    <p class="result__value">
+                      <span data-out="pnl-cost">&mdash;</span>
+                      <span class="result__unit">quote</span>
+                    </p>
+                    <p class="result__sub">charged on each side's own notional</p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Initial margin</h3>
+                    <p class="result__value">
+                      <span data-out="pnl-margin">&mdash;</span>
+                      <span class="result__unit">quote</span>
+                    </p>
+                    <p class="result__sub">notional divided by leverage</p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Return on notional</h3>
+                    <p class="result__value">
+                      <span data-out="pnl-ron">&mdash;</span>
+                    </p>
+                    <p class="result__sub">net against the entry notional</p>
+                  </article>
+              </section>
+            </div>
+          </div>
+        </div>
+
+            <div
+              class="tool-panel tool-panel--off"
+              id="panel-avg"
+              role="tabpanel"
+              tabindex="0"
+              aria-labelledby="tab-avg"
+              data-panel="avg"
+            >
+          <div class="view-head">
+            <h2>Average entry and DCA calculator</h2>
+            <p>The weighted average price of a position built from several fills. Rows left empty are ignored.</p>
+          </div>
+
+          <div class="tool">
+            <form class="panel" id="form-avg" novalidate autocomplete="off">
+                <div class="form-group" role="group" aria-labelledby="g-avg-fills">
+                  <div class="group-head">
+                    <div class="group-head__label">
+                      <span class="form-group__title" id="g-avg-fills">Fills</span>
+                      <span class="form-group__note">units and price for each fill</span>
+                    </div>
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="t-avg-units1">Fill 1 units</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="t-avg-units1"
+                          aria-describedby="e-avg-units1"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="0.25"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-avg-units1"
+                        data-error="avg-units1"
+                        hidden
+                      ></p>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="t-avg-price1">Fill 1 price</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="t-avg-price1"
+                          aria-describedby="e-avg-price1"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="68000"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-avg-price1"
+                        data-error="avg-price1"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="t-avg-units2">Fill 2 units</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="t-avg-units2"
+                          aria-describedby="e-avg-units2"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="0.25"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-avg-units2"
+                        data-error="avg-units2"
+                        hidden
+                      ></p>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="t-avg-price2">Fill 2 price</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="t-avg-price2"
+                          aria-describedby="e-avg-price2"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="65000"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-avg-price2"
+                        data-error="avg-price2"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="t-avg-units3">Fill 3 units</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="t-avg-units3"
+                          aria-describedby="e-avg-units3"
+                          type="text"
+                          inputmode="decimal"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-avg-units3"
+                        data-error="avg-units3"
+                        hidden
+                      ></p>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="t-avg-price3">Fill 3 price</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="t-avg-price3"
+                          aria-describedby="e-avg-price3"
+                          type="text"
+                          inputmode="decimal"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-avg-price3"
+                        data-error="avg-price3"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="t-avg-units4">Fill 4 units</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="t-avg-units4"
+                          aria-describedby="e-avg-units4"
+                          type="text"
+                          inputmode="decimal"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-avg-units4"
+                        data-error="avg-units4"
+                        hidden
+                      ></p>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="t-avg-price4">Fill 4 price</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="t-avg-price4"
+                          aria-describedby="e-avg-price4"
+                          type="text"
+                          inputmode="decimal"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-avg-price4"
+                        data-error="avg-price4"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                </div>
+            </form>
+
+            <div class="results-pane">
+              <div class="results-head">
+                <div class="results-head__left">
+                  <h3 class="results-title">Results</h3>
+                  <span class="tag"><span class="tag__dot"></span>Live</span>
+                </div>
+                <p class="results-status" data-status="avg" aria-live="polite"></p>
+              </div>
+
+              <section class="results" aria-label="Average entry and DCA calculator results">
+                  <article class="result result--raised">
+                    <h3 class="result__label">Average entry</h3>
+                    <p class="result__value">
+                      <span data-out="avg-avg">&mdash;</span>
+                      <span class="result__unit">price</span>
+                    </p>
+                    <p class="result__sub">total notional over total units</p>
+                  </article>
+
+                  <article class="result result--raised">
+                    <h3 class="result__label">Total size</h3>
+                    <p class="result__value">
+                      <span data-out="avg-units">&mdash;</span>
+                      <span class="result__unit">base units</span>
+                    </p>
+                    <p class="result__sub">sum of the fills counted</p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Total notional</h3>
+                    <p class="result__value">
+                      <span data-out="avg-notional">&mdash;</span>
+                      <span class="result__unit">quote</span>
+                    </p>
+                    <p class="result__sub">what the fills cost in total</p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Fills counted</h3>
+                    <p class="result__value">
+                      <span data-out="avg-fills">&mdash;</span>
+                      <span class="result__unit">rows</span>
+                    </p>
+                    <p class="result__sub">rows with both a size and a price</p>
+                  </article>
+              </section>
+            </div>
+          </div>
+        </div>
+
+            <div
+              class="tool-panel tool-panel--off"
+              id="panel-margin"
+              role="tabpanel"
+              tabindex="0"
+              aria-labelledby="tab-margin"
+              data-panel="margin"
+            >
+          <div class="view-head">
+            <h2>Margin and liquidation calculator</h2>
+            <p>The margin a position needs, where the generic model liquidates it, and the leverage a chosen distance still allows.</p>
+          </div>
+
+          <div class="tool">
+            <form class="panel" id="form-margin" novalidate autocomplete="off">
+                <div class="form-group" role="group" aria-labelledby="g-margin-position">
+                  <div class="group-head">
+                    <div class="group-head__label">
+                      <span class="form-group__title" id="g-margin-position">Position</span>
+                    </div>
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field">
+                      <span class="field__label" id="l-margin-side">Side</span>
+                      <div
+                        class="segmented"
+                        role="radiogroup"
+                        aria-labelledby="l-margin-side"
+                      >
+                        <input
+                          type="radio"
+                          name="margin-side"
+                          id="t-margin-side-long"
+                          value="long"
+                          checked
+                        />
+                        <label for="t-margin-side-long">Long</label>
+                        <input
+                          type="radio"
+                          name="margin-side"
+                          id="t-margin-side-short"
+                          value="short"
+                        />
+                        <label for="t-margin-side-short">Short</label>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="t-margin-entry">Entry price</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="t-margin-entry"
+                          aria-describedby="e-margin-entry"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="65000"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-margin-entry"
+                        data-error="margin-entry"
+                        hidden
+                      ></p>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="t-margin-units">Size (base units)</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="t-margin-units"
+                          aria-describedby="e-margin-units"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="0.25"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-margin-units"
+                        data-error="margin-units"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="t-margin-leverage">Leverage</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input field__input--unit"
+                          id="t-margin-leverage"
+                          aria-describedby="e-margin-leverage"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="10"
+                        />
+                        <span class="field__unit" aria-hidden="true">×</span>
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-margin-leverage"
+                        data-error="margin-leverage"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-group" role="group" aria-labelledby="g-margin-leverage-ceiling">
+                  <div class="group-head">
+                    <div class="group-head__label">
+                      <span class="form-group__title" id="g-margin-leverage-ceiling">Leverage ceiling</span>
+                      <span class="form-group__note">how far away you want liquidation to sit</span>
+                    </div>
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="t-margin-distance">Target distance</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input field__input--unit"
+                          id="t-margin-distance"
+                          aria-describedby="e-margin-distance"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="20"
+                        />
+                        <span class="field__unit" aria-hidden="true">%</span>
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-margin-distance"
+                        data-error="margin-distance"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                </div>
+            </form>
+
+            <div class="results-pane">
+              <div class="results-head">
+                <div class="results-head__left">
+                  <h3 class="results-title">Results</h3>
+                  <span class="tag"><span class="tag__dot"></span>Live</span>
+                </div>
+                <p class="results-status" data-status="margin" aria-live="polite"></p>
+              </div>
+
+              <section class="results" aria-label="Margin and liquidation calculator results">
+                  <article class="result result--raised">
+                    <h3 class="result__label">Initial margin</h3>
+                    <p class="result__value">
+                      <span data-out="margin-margin">&mdash;</span>
+                      <span class="result__unit">quote</span>
+                    </p>
+                    <p class="result__sub">what the entry locks up</p>
+                  </article>
+
+                  <article class="result result--raised">
+                    <h3 class="result__label">Liquidation (approx.)</h3>
+                    <p class="result__value">
+                      <span class="is-warning" data-out="margin-liq">&mdash;</span>
+                      <span class="result__unit">price</span>
+                    </p>
+                    <p class="result__note">
+                      Generic linear quote-margined estimate. Isolated margin,
+                      illustrative 0.5% maintenance margin; fees excluded.
+                    </p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Maintenance margin</h3>
+                    <p class="result__value">
+                      <span data-out="margin-maint">&mdash;</span>
+                      <span class="result__unit">quote</span>
+                    </p>
+                    <p class="result__sub">at the illustrative 0.5% rate</p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Distance to liquidation</h3>
+                    <p class="result__value">
+                      <span data-out="margin-distance">&mdash;</span>
+                    </p>
+                    <p class="result__sub">adverse move from entry</p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Leverage ceiling</h3>
+                    <p class="result__value">
+                      <span data-out="margin-maxlev">&mdash;</span>
+                      <span class="result__unit">×</span>
+                    </p>
+                    <p class="result__sub">highest leverage for the target distance</p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Position notional</h3>
+                    <p class="result__value">
+                      <span data-out="margin-notional">&mdash;</span>
+                      <span class="result__unit">quote</span>
+                    </p>
+                    <p class="result__sub">size multiplied by entry</p>
+                  </article>
+              </section>
+            </div>
+          </div>
+        </div>
+
+            <div
+              class="tool-panel tool-panel--off"
+              id="panel-target"
+              role="tabpanel"
+              tabindex="0"
+              aria-labelledby="tab-target"
+              data-panel="target"
+            >
+          <div class="view-head">
+            <h2>Target exit price calculator</h2>
+            <p>The exit price a profit goal needs once the round turn is paid for. The inverse of the profit and loss tool.</p>
+          </div>
+
+          <div class="tool">
+            <form class="panel" id="form-target" novalidate autocomplete="off">
+                <div class="form-group" role="group" aria-labelledby="g-target-position">
+                  <div class="group-head">
+                    <div class="group-head__label">
+                      <span class="form-group__title" id="g-target-position">Position</span>
+                    </div>
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field">
+                      <span class="field__label" id="l-target-side">Side</span>
+                      <div
+                        class="segmented"
+                        role="radiogroup"
+                        aria-labelledby="l-target-side"
+                      >
+                        <input
+                          type="radio"
+                          name="target-side"
+                          id="t-target-side-long"
+                          value="long"
+                          checked
+                        />
+                        <label for="t-target-side-long">Long</label>
+                        <input
+                          type="radio"
+                          name="target-side"
+                          id="t-target-side-short"
+                          value="short"
+                        />
+                        <label for="t-target-side-short">Short</label>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="t-target-entry">Entry price</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="t-target-entry"
+                          aria-describedby="e-target-entry"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="65000"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-target-entry"
+                        data-error="target-entry"
+                        hidden
+                      ></p>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="t-target-units">Size (base units)</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="t-target-units"
+                          aria-describedby="e-target-units"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="0.25"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-target-units"
+                        data-error="target-units"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-group" role="group" aria-labelledby="g-target-goal">
+                  <div class="group-head">
+                    <div class="group-head__label">
+                      <span class="form-group__title" id="g-target-goal">Goal</span>
+                      <span class="form-group__note">cost is per side: fee + half spread + slippage</span>
+                    </div>
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="t-target-profit">Target profit</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input field__input--unit"
+                          id="t-target-profit"
+                          aria-describedby="e-target-profit"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="500"
+                        />
+                        <span class="field__unit" aria-hidden="true">quote</span>
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-target-profit"
+                        data-error="target-profit"
+                        hidden
+                      ></p>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="t-target-cost">Cost per side</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input field__input--unit"
+                          id="t-target-cost"
+                          aria-describedby="e-target-cost"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="8"
+                        />
+                        <span class="field__unit" aria-hidden="true">bp</span>
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-target-cost"
+                        data-error="target-cost"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                </div>
+            </form>
+
+            <div class="results-pane">
+              <div class="results-head">
+                <div class="results-head__left">
+                  <h3 class="results-title">Results</h3>
+                  <span class="tag"><span class="tag__dot"></span>Live</span>
+                </div>
+                <p class="results-status" data-status="target" aria-live="polite"></p>
+              </div>
+
+              <section class="results" aria-label="Target exit price calculator results">
+                  <article class="result result--raised">
+                    <h3 class="result__label">Required exit</h3>
+                    <p class="result__value">
+                      <span data-out="target-exit">&mdash;</span>
+                      <span class="result__unit">price</span>
+                    </p>
+                    <p class="result__sub">the price that nets the target</p>
+                  </article>
+
+                  <article class="result result--raised">
+                    <h3 class="result__label">Move from entry</h3>
+                    <p class="result__value">
+                      <span data-out="target-move">&mdash;</span>
+                    </p>
+                    <p class="result__sub">how far price has to travel</p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Entry notional</h3>
+                    <p class="result__value">
+                      <span data-out="target-notional">&mdash;</span>
+                      <span class="result__unit">quote</span>
+                    </p>
+                    <p class="result__sub">size multiplied by entry</p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Round-turn cost</h3>
+                    <p class="result__value">
+                      <span data-out="target-cost">&mdash;</span>
+                      <span class="result__unit">quote</span>
+                    </p>
+                    <p class="result__sub">paid on the way in and out</p>
+                  </article>
+              </section>
+            </div>
+          </div>
+        </div>
+
+            <div
+              class="tool-panel tool-panel--off"
+              id="panel-edge"
+              role="tabpanel"
+              tabindex="0"
+              aria-labelledby="tab-edge"
+              data-panel="edge"
+            >
+          <div class="view-head">
+            <h2>Win rate and expectancy calculator</h2>
+            <p>What a win rate and an average payoff add up to per trade, and the win rate that payoff needs to break even.</p>
+          </div>
+
+          <div class="tool">
+            <form class="panel" id="form-edge" novalidate autocomplete="off">
+                <div class="form-group" role="group" aria-labelledby="g-edge-record">
+                  <div class="group-head">
+                    <div class="group-head__label">
+                      <span class="form-group__title" id="g-edge-record">Record</span>
+                      <span class="form-group__note">wins and losses in R, as multiples of the risk taken</span>
+                    </div>
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="t-edge-winrate">Win rate</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input field__input--unit"
+                          id="t-edge-winrate"
+                          aria-describedby="e-edge-winrate"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="40"
+                        />
+                        <span class="field__unit" aria-hidden="true">%</span>
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-edge-winrate"
+                        data-error="edge-winrate"
+                        hidden
+                      ></p>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="t-edge-win">Average win</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input field__input--unit"
+                          id="t-edge-win"
+                          aria-describedby="e-edge-win"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="2"
+                        />
+                        <span class="field__unit" aria-hidden="true">R</span>
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-edge-win"
+                        data-error="edge-win"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                  <div class="field-row">
+                    <div class="field">
+                      <label class="field__label" for="t-edge-loss">Average loss</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input field__input--unit"
+                          id="t-edge-loss"
+                          aria-describedby="e-edge-loss"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="1"
+                        />
+                        <span class="field__unit" aria-hidden="true">R</span>
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-edge-loss"
+                        data-error="edge-loss"
+                        hidden
+                      ></p>
+                    </div>
+
+                    <div class="field">
+                      <label class="field__label" for="t-edge-trades">Trades</label>
+                      <div class="field__control">
+                        <input
+                          class="field__input"
+                          id="t-edge-trades"
+                          aria-describedby="e-edge-trades"
+                          type="text"
+                          inputmode="decimal"
+                          placeholder="100"
+                        />
+                      </div>
+                      <p
+                        class="field__error"
+                        id="e-edge-trades"
+                        data-error="edge-trades"
+                        hidden
+                      ></p>
+                    </div>
+                  </div>
+                </div>
+            </form>
+
+            <div class="results-pane">
+              <div class="results-head">
+                <div class="results-head__left">
+                  <h3 class="results-title">Results</h3>
+                  <span class="tag"><span class="tag__dot"></span>Live</span>
+                </div>
+                <p class="results-status" data-status="edge" aria-live="polite"></p>
+              </div>
+
+              <section class="results" aria-label="Win rate and expectancy calculator results">
+                  <article class="result result--raised">
+                    <h3 class="result__label">Expectancy per trade</h3>
+                    <p class="result__value">
+                      <span data-out="edge-per">&mdash;</span>
+                      <span class="result__unit">R</span>
+                    </p>
+                    <p class="result__sub">average result of one trade</p>
+                  </article>
+
+                  <article class="result result--raised">
+                    <h3 class="result__label">Break-even win rate</h3>
+                    <p class="result__value">
+                      <span data-out="edge-bewr">&mdash;</span>
+                    </p>
+                    <p class="result__sub">what this payoff needs to not lose</p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Payoff ratio</h3>
+                    <p class="result__value">
+                      <span data-out="edge-payoff">&mdash;</span>
+                      <span class="result__unit">:1</span>
+                    </p>
+                    <p class="result__sub">average win over average loss</p>
+                  </article>
+
+                  <article class="result">
+                    <h3 class="result__label">Expectancy over trades</h3>
+                    <p class="result__value">
+                      <span data-out="edge-over">&mdash;</span>
+                      <span class="result__unit">R</span>
+                    </p>
+                    <p class="result__sub">per-trade edge multiplied out</p>
+                  </article>
+              </section>
+            </div>
+          </div>
+        </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- The working, for whichever calculator you last touched. -->
+        <section class="view" id="formulas">
+          <div class="container view__inner">
+            <div class="view-head">
+              <h2>The working</h2>
+              <p>
+                Each calculator as the expression it evaluates, then the same
+                expression with the numbers currently entered above.
+              </p>
+            </div>
+
+            <div class="formulas">
+              <div class="formula">
+                <h3 class="formula__label">Profit &amp; loss</h3>
+                <dl>
+                <dt>net = units × (exit − entry) × dir − (notional in + out) × cost</dt>
+                <dd data-out="f-pnl-net">&mdash;</dd>
+                <dt>return on margin = net ÷ (units × entry ÷ leverage)</dt>
+                <dd data-out="f-pnl-roe">&mdash;</dd>
+                </dl>
+              </div>
+
+              <div class="formula">
+                <h3 class="formula__label">Average entry</h3>
+                <dl>
+                <dt>average = Σ(units × price) ÷ Σ units</dt>
+                <dd data-out="f-avg-avg">&mdash;</dd>
+                </dl>
+              </div>
+
+              <div class="formula">
+                <h3 class="formula__label">Margin &amp; liquidation</h3>
+                <dl>
+                <dt>margin = units × entry ÷ leverage</dt>
+                <dd data-out="f-margin-margin">&mdash;</dd>
+                <dt>long liq = entry × (1 − 1 ÷ leverage) ÷ (1 − mmr)</dt>
+                <dd data-out="f-margin-liq">&mdash;</dd>
+                <dt>leverage ceiling = 1 ÷ [1 − (1 − distance)(1 − mmr)]</dt>
+                <dd data-out="f-margin-ceiling">&mdash;</dd>
+                </dl>
+              </div>
+
+              <div class="formula">
+                <h3 class="formula__label">Target exit</h3>
+                <dl>
+                <dt>exit = (target + units × entry × (dir + cost)) ÷ (units × (dir − cost))</dt>
+                <dd data-out="f-target-exit">&mdash;</dd>
+                </dl>
+              </div>
+
+              <div class="formula">
+                <h3 class="formula__label">Win rate &amp; edge</h3>
+                <dl>
+                <dt>expectancy = win% × avg win − (1 − win%) × avg loss</dt>
+                <dd data-out="f-edge-per">&mdash;</dd>
+                <dt>break-even win rate = avg loss ÷ (avg win + avg loss)</dt>
+                <dd data-out="f-edge-bewr">&mdash;</dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="faq">
+          <div class="container view__inner">
+            <div class="view-head">
+              <h2>Questions</h2>
+              <p>What these five estimates mean and where they stop.</p>
+            </div>
+
+            <div class="faq-list">
+              <details class="faq-item" name="calc-faq">
+                <summary>How do I calculate profit and loss on a perpetual trade?</summary>
+                <p>
+                  Multiply your size in base units by the difference between exit and entry, with the sign flipped for a short. That is the gross result. Subtract the fees, spread and slippage paid on the way in and again on the way out to get the net, which is what actually reaches the account.
+                </p>
+              </details>
+
+              <details class="faq-item" name="calc-faq">
+                <summary>What is return on margin, and why is it larger than the price move?</summary>
+                <p>
+                  Return on margin measures the net result against the margin the entry locked up rather than against the full position value. Because leverage means the margin is a fraction of the notional, the same price move shows as a larger percentage. Venues usually label this ROE.
+                </p>
+              </details>
+
+              <details class="faq-item" name="calc-faq">
+                <summary>How do I work out my average entry after adding to a position?</summary>
+                <p>
+                  Add up what every fill cost, which is units multiplied by price for each one, then divide by the total units held. Larger fills pull the average further than small ones, so it is a weighted average and not the midpoint between your prices.
+                </p>
+              </details>
+
+              <details class="faq-item" name="calc-faq">
+                <summary>How much margin does a position need?</summary>
+                <p>
+                  Initial margin is the position notional divided by the leverage, where notional is size multiplied by entry price. Maintenance margin is a much smaller fraction of notional that the position must keep above; this page uses an illustrative 0.5% for that.
+                </p>
+              </details>
+
+              <details class="faq-item" name="calc-faq">
+                <summary>What leverage can I use for a given liquidation distance?</summary>
+                <p>
+                  Choose how far you want liquidation to sit from entry, and the ceiling is the highest leverage whose liquidation price is still at least that far away. It is the liquidation formula solved for leverage instead of price, so the two always agree. The long and short answers differ.
+                </p>
+              </details>
+
+              <details class="faq-item" name="calc-faq">
+                <summary>What exit price do I need for a specific profit?</summary>
+                <p>
+                  Take the profit and loss identity and solve it for the exit instead of the result. The answer has to include the round turn, because the fees are charged whether or not the target is reached, so the required move is always a little further than the raw profit divided by size.
+                </p>
+              </details>
+
+              <details class="faq-item" name="calc-faq">
+                <summary>What is expectancy in trading?</summary>
+                <p>
+                  Expectancy is the average result of one trade expressed in R, where 1R is the amount risked. Multiply the win rate by the average win in R, subtract the loss rate multiplied by the average loss in R, and the result is what one trade is worth on average across a long enough sample.
+                </p>
+              </details>
+
+              <details class="faq-item" name="calc-faq">
+                <summary>What win rate does a 2:1 payoff need to break even?</summary>
+                <p>
+                  One third, or 33.33%. The break-even win rate is the average loss divided by the sum of the average win and the average loss, so a payoff of two units won against one unit lost breaks even at 1 / (2 + 1). A larger payoff lowers the win rate needed.
+                </p>
+              </details>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer" data-site-footer></footer>
+    </section>
+
+    <script src="../_tools/js/calculator.js"></script>
+    <script src="../_tools/js/tools.js"></script>
+    <script src="../_tools/js/site.js"></script>
+  </body>
+</html>
