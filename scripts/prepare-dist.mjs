@@ -17,7 +17,7 @@ const ALLOWLIST = [
   "404.html",
   "robots.txt",
   "sitemap.xml",
-  "_headers",
+  ".htaccess",
   "_tools/assets/favicon.svg",
   "_tools/js/calculator.js",
   "_tools/js/site.js",

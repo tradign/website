@@ -19,7 +19,7 @@ const REQUIRED = [
   "index.html",
   "calculator/index.html",
   "404.html",
-  "_headers",
+  ".htaccess",
   "robots.txt",
   "sitemap.xml",
   "_tools/assets/favicon.svg",
@@ -32,7 +32,9 @@ const REQUIRED = [
   "_tools/styles/components.css",
   "tests/calculator.test.js",
   "scripts/prepare-dist.mjs",
+  "scripts/deploy-hostinger.sh",
   ".github/workflows/validate.yml",
+  ".github/workflows/deploy.yml",
   "errors/404.html",
   "errors/500.html",
   "errors/502.html",
@@ -329,22 +331,27 @@ if (existsSync(join(root, "sitemap.xml"))) {
   }
 }
 
-const headersPath = join(root, "_headers");
+const securityPolicyFile = ".htaccess";
+const headersPath = join(root, securityPolicyFile);
 if (existsSync(headersPath)) {
   const headers = readFileSync(headersPath, "utf8");
   const requiredHeaderText = [
-    "Content-Security-Policy:",
+    "Content-Security-Policy",
     "default-src 'none'",
     "frame-ancestors 'none'",
-    "Referrer-Policy: no-referrer",
-    "X-Content-Type-Options: nosniff",
-    "Permissions-Policy:",
+    "Referrer-Policy",
+    "no-referrer",
+    "X-Content-Type-Options",
+    "nosniff",
+    "Permissions-Policy",
   ];
   for (const required of requiredHeaderText) {
-    if (!headers.includes(required)) fail(`_headers: missing ${required}`);
+    if (!headers.includes(required)) {
+      fail(`${securityPolicyFile}: missing ${required}`);
+    }
   }
   if (headers.includes("'unsafe-inline'")) {
-    fail("_headers: CSP must not allow unsafe-inline");
+    fail(`${securityPolicyFile}: CSP must not allow unsafe-inline`);
   }
 
   const deployedHtml = new Set(["index.html", "calculator/index.html", "404.html"]);
@@ -360,9 +367,87 @@ if (existsSync(headersPath)) {
         const digest = createHash("sha256").update(match[1]).digest("base64");
         const source = `'sha256-${digest}'`;
         if (!headers.includes(source)) {
-          fail(`_headers: missing CSP hash for ${page.rel}: ${source}`);
+          fail(`${securityPolicyFile}: missing CSP hash for ${page.rel}: ${source}`);
         }
       }
+    }
+  }
+}
+
+const htaccessPath = join(root, ".htaccess");
+if (existsSync(htaccessPath)) {
+  const htaccess = readFileSync(htaccessPath, "utf8");
+  const requiredApacheDirectives = [
+    "Options -Indexes -MultiViews",
+    "DirectoryIndex index.html",
+    "ErrorDocument 404 /404.html",
+    "RewriteCond %{THE_REQUEST} \\s/+index\\.html(?:[?\\s]) [NC]",
+    "RewriteRule ^index\\.html$ https://tradign.com/ [R=301,L,NE]",
+    "RewriteCond %{THE_REQUEST} \\s/+calculator/index\\.html(?:[?\\s]) [NC]",
+    "RewriteRule ^calculator/index\\.html$ https://tradign.com/calculator/ [R=301,L,NE]",
+    "RewriteCond %{HTTP_HOST} ^www\\.tradign\\.com(?::\\d+)?$ [NC]",
+    "RewriteCond %{HTTPS} !=on",
+    "RewriteCond %{HTTP:CF-Visitor} !\\\"scheme\\\":\\\"https\\\" [NC]",
+    "RewriteCond %{REQUEST_FILENAME} !-f",
+    "RewriteCond %{REQUEST_FILENAME} !-d",
+    "RewriteRule ^ - [R=404,L]",
+    "Header always set Referrer-Policy \"no-referrer\"",
+  ];
+  for (const directive of requiredApacheDirectives) {
+    if (!htaccess.includes(directive)) fail(`.htaccess: missing ${directive}`);
+  }
+  const canonicalRedirects = htaccess.match(
+    /^RewriteRule \^ https:\/\/tradign\.com%\{REQUEST_URI\} \[R=301,L,NE\]$/gm,
+  );
+  if ((canonicalRedirects || []).length !== 2) {
+    fail(".htaccess: expected only the www and HTTPS canonical redirects");
+  }
+  const allPermanentRedirects = htaccess.match(/\[R=301,L,NE\]/g);
+  if ((allPermanentRedirects || []).length !== 4) {
+    fail(".htaccess: expected exactly two path and two host/scheme redirects");
+  }
+  if (/velator\.ai/i.test(htaccess)) {
+    fail(".htaccess: must not route Tradign traffic to Velator");
+  }
+}
+
+const deployScriptPath = join(root, "scripts/deploy-hostinger.sh");
+if (existsSync(deployScriptPath)) {
+  const deployScript = readFileSync(deployScriptPath, "utf8");
+  for (const contract of [
+    "domains/tradign.com/public_html",
+    "StrictHostKeyChecking=yes",
+    "UserKnownHostsFile=",
+    "restore_on_failure",
+    "Remote checksum mismatch",
+    "ALLOWED_REMOTE_PATHS",
+    ".well-known",
+    "unexpected_entry",
+    "-type l -print -quit",
+  ]) {
+    if (!deployScript.includes(contract)) {
+      fail(`scripts/deploy-hostinger.sh: missing ${contract}`);
+    }
+  }
+  if (deployScript.includes("rm -rf -- '${HOSTINGER_DOCUMENT_ROOT}")) {
+    fail("scripts/deploy-hostinger.sh: must not recursively delete public residue");
+  }
+}
+
+const deployWorkflowPath = join(root, ".github/workflows/deploy.yml");
+if (existsSync(deployWorkflowPath)) {
+  const deployWorkflow = readFileSync(deployWorkflowPath, "utf8");
+  for (const contract of [
+    "workflow_dispatch:",
+    "environment:",
+    "name: production",
+    "concurrency:",
+    "cancel-in-progress: false",
+    "ref: ${{ inputs.ref || github.sha }}",
+    "bash scripts/deploy-hostinger.sh",
+  ]) {
+    if (!deployWorkflow.includes(contract)) {
+      fail(`.github/workflows/deploy.yml: missing ${contract}`);
     }
   }
 }

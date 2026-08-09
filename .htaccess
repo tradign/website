@@ -1,0 +1,35 @@
+Options -Indexes -MultiViews
+DirectoryIndex index.html
+
+ErrorDocument 404 /404.html
+
+RewriteEngine On
+
+# Normalize explicit index filenames directly to the canonical HTTPS URLs.
+RewriteCond %{THE_REQUEST} \s/+index\.html(?:[?\s]) [NC]
+RewriteRule ^index\.html$ https://tradign.com/ [R=301,L,NE]
+
+RewriteCond %{THE_REQUEST} \s/+calculator/index\.html(?:[?\s]) [NC]
+RewriteRule ^calculator/index\.html$ https://tradign.com/calculator/ [R=301,L,NE]
+
+# Canonicalize www independently so an HTTPS request never takes two hops.
+RewriteCond %{HTTP_HOST} ^www\.tradign\.com(?::\d+)?$ [NC]
+RewriteRule ^ https://tradign.com%{REQUEST_URI} [R=301,L,NE]
+
+# Cloudflare supplies CF-Visitor. Checking it avoids a redirect loop even if
+# the proxy-to-origin connection is HTTP; direct HTTP requests still upgrade.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:CF-Visitor} !\"scheme\":\"https\" [NC]
+RewriteRule ^ https://tradign.com%{REQUEST_URI} [R=301,L,NE]
+
+# Do not turn unknown paths into the homepage or a Velator fallback.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ - [R=404,L]
+
+Header always set Content-Security-Policy "default-src 'none'; base-uri 'none'; connect-src 'none'; font-src 'self'; form-action 'none'; frame-ancestors 'none'; frame-src 'none'; img-src 'self' data:; manifest-src 'none'; media-src 'none'; object-src 'none'; script-src 'self' 'sha256-lrqvPfxYOeoEXabjilOi8ItOmI7B7LQBDgxrXepOOng=' 'sha256-GGQvgsxvaJN3sYLGeltljS1TJm55Y/bHHlgJPIim5yg='; script-src-attr 'none'; style-src 'self' 'sha256-yWH3IFUAWtOX3rAJip9fGgaGW9t58Y6bPGf91DkgyYw='; style-src-attr 'none'; worker-src 'none'; upgrade-insecure-requests"
+Header always set Cross-Origin-Opener-Policy "same-origin"
+Header always set Permissions-Policy "accelerometer=(), autoplay=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), publickey-credentials-get=(), usb=()"
+Header always set Referrer-Policy "no-referrer"
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "DENY"

@@ -3,6 +3,7 @@ name: Validate static site
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -23,6 +24,9 @@ jobs:
           node --check _tools/js/tools.js
           node --check scripts/validate-static.mjs
           node --check scripts/prepare-dist.mjs
+          bash -n scripts/deploy-hostinger.sh
           node --test tests/calculator.test.js
           node scripts/validate-static.mjs
           node scripts/prepare-dist.mjs
+          test -f dist/.htaccess
+          test ! -e dist/_headers
