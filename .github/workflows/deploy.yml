@@ -152,15 +152,25 @@ jobs:
           [[ "$not_found_status" == "404" ]]
           cmp dist/404.html "$check_dir/404.html"
 
-          site_js_path="$(
-            sed -nE 's@.*src="(_tools/js/site\.js(\?v=[0-9]+)?)".*@\1@p' \
-              dist/index.html
-          )"
-          [[ "$site_js_path" =~ ^_tools/js/site\.js(\?v=[0-9]+)?$ ]]
-          curl --fail --silent --show-error \
-            "https://tradign.com/${site_js_path}" \
-            --output "$check_dir/site.js"
-          cmp dist/_tools/js/site.js "$check_dir/site.js"
+          asset_index=0
+          for asset_path in \
+            _tools/assets/favicon.svg \
+            _tools/js/calculator.js \
+            _tools/js/site.js \
+            _tools/js/tools.js \
+            _tools/styles/tokens.css \
+            _tools/styles/reset.css \
+            _tools/styles/primitives.css \
+            _tools/styles/components.css
+          do
+            asset_version="$(sha256sum "dist/${asset_path}" | cut -c1-16)"
+            asset_response="$check_dir/asset-${asset_index}"
+            curl --fail --silent --show-error \
+              "https://tradign.com/${asset_path}?v=${asset_version}" \
+              --output "$asset_response"
+            cmp "dist/${asset_path}" "$asset_response"
+            ((asset_index += 1))
+          done
 
           curl --fail --silent --show-error \
             --dump-header "$check_dir/headers" \

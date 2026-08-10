@@ -166,7 +166,7 @@ function resolveLocalReference(fromRel, rawReference) {
     target = resolve(root, targetRel);
   }
 
-  return { fragment, raw, target, targetRel };
+  return { fragment, raw, search: url.search, target, targetRel };
 }
 
 function stylesheetPaths(rel, linkTags) {
@@ -268,15 +268,6 @@ for (const page of htmlFiles) {
     fail(`${rel}: shared CSS must load once in this order: ${SHARED_CSS.join(", ")}`);
   }
 
-  for (const versionedBrandAsset of [
-    "favicon.svg?v=2",
-    "components.css?v=2",
-    "site.js?v=2",
-  ]) {
-    if (!html.includes(versionedBrandAsset)) {
-      fail(`${rel}: missing versioned brand asset ${versionedBrandAsset}`);
-    }
-  }
 }
 
 for (const page of htmlFiles) {
@@ -288,6 +279,22 @@ for (const page of htmlFiles) {
     if (!existsSync(reference.target) || !statSync(reference.target).isFile()) {
       fail(`${page.rel}: broken internal reference ${reference.raw}`);
       continue;
+    }
+
+    if (
+      reference.targetRel.startsWith("_tools/") &&
+      /\.(?:css|js|svg)$/i.test(reference.targetRel)
+    ) {
+      const version = createHash("sha256")
+        .update(readFileSync(reference.target))
+        .digest("hex")
+        .slice(0, 16);
+      const expectedSearch = `?v=${version}`;
+      if (reference.search !== expectedSearch) {
+        fail(
+          `${page.rel}: ${reference.targetRel} must use content version ${expectedSearch}`,
+        );
+      }
     }
 
     if (!reference.fragment) continue;
@@ -460,7 +467,8 @@ if (existsSync(deployWorkflowPath)) {
     "bash scripts/deploy-hostinger.sh",
     "Verify Cloudflare edge",
     "cmp dist/index.html",
-    "cmp dist/_tools/js/site.js",
+    'sha256sum "dist/${asset_path}"',
+    'cmp "dist/${asset_path}"',
   ]) {
     if (!deployWorkflow.includes(contract)) {
       fail(`.github/workflows/deploy.yml: missing ${contract}`);
