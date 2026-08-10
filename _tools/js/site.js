@@ -35,7 +35,7 @@
 
   // Social row in the footer. One configured public link per platform.
   var SOCIAL = [
-    ["GitHub", "https://github.com/ashishkaloge", "currentColor"],
+    ["GitHub", "https://github.com/tradign/website", "currentColor"],
     ["YouTube", "https://www.youtube.com/@ashishkaloge", "#ff0000"],
     ["Instagram", "https://www.instagram.com/ashishkaloge/", "url(#ig-grad)"],
     ["LinkedIn", "https://www.linkedin.com/in/ashishkaloge/", "#0a66c2"],

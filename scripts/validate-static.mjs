@@ -453,13 +453,41 @@ if (existsSync(deployWorkflowPath)) {
     "name: production",
     "concurrency:",
     "cancel-in-progress: false",
-    "ref: ${{ inputs.ref || github.sha }}",
+    "fetch-depth: 0",
+    "persist-credentials: false",
+    "git merge-base --is-ancestor",
+    "Missing production environment secret",
     "bash scripts/deploy-hostinger.sh",
+    "Verify Cloudflare edge",
+    "cmp dist/index.html",
+    "cmp dist/_tools/js/site.js",
   ]) {
     if (!deployWorkflow.includes(contract)) {
       fail(`.github/workflows/deploy.yml: missing ${contract}`);
     }
   }
+}
+
+for (const workflowRel of [
+  ".github/workflows/validate.yml",
+  ".github/workflows/deploy.yml",
+]) {
+  const workflow = readFileSync(join(root, workflowRel), "utf8");
+  const actionReferences = [...workflow.matchAll(/^\s*-\s+uses:\s+[^@\s]+@([^\s#]+)/gm)];
+  if (!actionReferences.length) fail(`${workflowRel}: no action references found`);
+  for (const reference of actionReferences) {
+    if (!/^[0-9a-f]{40}$/.test(reference[1])) {
+      fail(`${workflowRel}: action reference must use a full commit SHA`);
+    }
+  }
+  if (!workflow.includes("persist-credentials: false")) {
+    fail(`${workflowRel}: checkout credentials must not persist`);
+  }
+}
+
+const siteShell = readFileSync(join(root, "_tools/js/site.js"), "utf8");
+if (!siteShell.includes("https://github.com/tradign/website")) {
+  fail("_tools/js/site.js: GitHub link must point to tradign/website");
 }
 
 if (failures.length) {

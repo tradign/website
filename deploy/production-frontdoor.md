@@ -6,9 +6,7 @@ visible provider account and the live state immediately before each action.
 
 ## Authoritative source and origin
 
-- Source: the private GitHub repository `tradign-website`; transfer it to the
-  intended `tradign/website` organization location when GitHub permits
-  organization creation.
+- Source: the public GitHub repository `tradign/website`.
 - Production branch: `main`.
 - Build: the dependency-free `scripts/prepare-dist.mjs` allowlist.
 - Origin: Tradign's dedicated Hostinger `public_html` directory.

@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Commit SHA to deploy; use the previous verified SHA for rollback
+        description: Full 40-character main commit SHA; use a verified earlier SHA for rollback
         required: false
         type: string
 
@@ -37,23 +37,61 @@ jobs:
     environment:
       name: production
       url: https://tradign.com
-    env:
-      HOSTINGER_SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
-      HOSTINGER_SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
-      HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
-      HOSTINGER_DOCUMENT_ROOT: domains/tradign.com/public_html
     steps:
-      - name: Check out requested revision
-        uses: actions/checkout@v4
+      - name: Check out main history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          ref: ${{ inputs.ref || github.sha }}
-      - uses: actions/setup-node@v4
+          fetch-depth: 0
+          persist-credentials: false
+          ref: main
+      - name: Resolve reviewed revision
+        env:
+          REQUESTED_REF: ${{ inputs.ref }}
+        run: |
+          requested_ref="${REQUESTED_REF:-$GITHUB_SHA}"
+          if [[ ! "$requested_ref" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Deployment ref must be a full lowercase commit SHA."
+            exit 1
+          fi
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          git cat-file -e "${requested_ref}^{commit}"
+          git merge-base --is-ancestor "$requested_ref" origin/main
+          git checkout --detach "$requested_ref"
+          checked_out_sha="$(git rev-parse HEAD)"
+          if [[ "$checked_out_sha" != "$requested_ref" ]]; then
+            echo "::error::Checked-out revision does not match the requested SHA."
+            exit 1
+          fi
+          printf 'DEPLOYED_SHA=%s\n' "$checked_out_sha" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      - name: Verify production secrets
+        env:
+          HOSTINGER_SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          HOSTINGER_SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          HOSTINGER_SSH_PRIVATE_KEY: ${{ secrets.HOSTINGER_SSH_PRIVATE_KEY }}
+          HOSTINGER_SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+        run: |
+          missing=()
+          for variable_name in \
+            HOSTINGER_SSH_HOST \
+            HOSTINGER_SSH_USER \
+            HOSTINGER_SSH_PORT \
+            HOSTINGER_SSH_PRIVATE_KEY \
+            HOSTINGER_SSH_KNOWN_HOSTS
+          do
+            [[ -n "${!variable_name:-}" ]] || missing+=("$variable_name")
+          done
+          if (( ${#missing[@]} )); then
+            printf '::error::Missing production environment secret: %s\n' "${missing[@]}"
+            exit 1
+          fi
       - name: Install deployment tools
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends ca-certificates openssh-client rsync
+          sudo apt-get install --yes --no-install-recommends ca-certificates curl openssh-client rsync
       - name: Validate reviewed payload
         run: |
           node --check _tools/js/site.js
@@ -83,4 +121,66 @@ jobs:
           printf 'HOSTINGER_SSH_KEY_FILE=%s\n' "$key_file" >> "$GITHUB_ENV"
           printf 'HOSTINGER_SSH_KNOWN_HOSTS_FILE=%s\n' "$known_hosts_file" >> "$GITHUB_ENV"
       - name: Deploy reviewed payload
+        env:
+          HOSTINGER_SSH_HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          HOSTINGER_SSH_USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          HOSTINGER_DOCUMENT_ROOT: domains/tradign.com/public_html
         run: bash scripts/deploy-hostinger.sh
+      - name: Verify Cloudflare edge
+        run: |
+          check_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$check_dir"' EXIT
+          cache_bust="release=${DEPLOYED_SHA}-${GITHUB_RUN_ATTEMPT}"
+
+          curl --fail --silent --show-error \
+            "https://tradign.com/?${cache_bust}" \
+            --output "$check_dir/index.html"
+          cmp dist/index.html "$check_dir/index.html"
+
+          curl --fail --silent --show-error \
+            "https://tradign.com/calculator/?${cache_bust}" \
+            --output "$check_dir/calculator.html"
+          cmp dist/calculator/index.html "$check_dir/calculator.html"
+
+          not_found_status="$(
+            curl --silent --show-error \
+              --output "$check_dir/404.html" \
+              --write-out '%{http_code}' \
+              "https://tradign.com/__deployment-check-${DEPLOYED_SHA}"
+          )"
+          [[ "$not_found_status" == "404" ]]
+          cmp dist/404.html "$check_dir/404.html"
+
+          site_js_path="$(
+            sed -nE 's@.*src="(_tools/js/site\.js(\?v=[0-9]+)?)".*@\1@p' \
+              dist/index.html
+          )"
+          [[ "$site_js_path" =~ ^_tools/js/site\.js(\?v=[0-9]+)?$ ]]
+          curl --fail --silent --show-error \
+            "https://tradign.com/${site_js_path}" \
+            --output "$check_dir/site.js"
+          cmp dist/_tools/js/site.js "$check_dir/site.js"
+
+          curl --fail --silent --show-error \
+            --dump-header "$check_dir/headers" \
+            --output /dev/null \
+            "https://tradign.com/?${cache_bust}"
+          grep -qi '^content-security-policy:' "$check_dir/headers"
+          grep -qi '^referrer-policy: no-referrer' "$check_dir/headers"
+          grep -qi '^x-content-type-options: nosniff' "$check_dir/headers"
+
+          www_status="$(
+            curl --silent --show-error \
+              --dump-header "$check_dir/www-headers" \
+              --max-redirs 0 \
+              --output /dev/null \
+              --write-out '%{http_code}' \
+              "https://www.tradign.com/calculator/?${cache_bust}"
+          )"
+          [[ "$www_status" == "301" ]]
+          www_location="$(
+            sed -nE 's/^[Ll]ocation:[[:space:]]*(.*)\r$/\1/p' \
+              "$check_dir/www-headers"
+          )"
+          [[ "$www_location" == "https://tradign.com/calculator/?${cache_bust}" ]]

@@ -1,12 +1,10 @@
 # tradign.com
 
-Private GitHub source for the public, no-signup educational calculators on
+Public GitHub source for the no-signup educational calculators on
 `tradign.com`. The current tools estimate position risk for linear,
 quote-margined perpetual contracts such as USDT- or USDC-margined products.
-The authoritative repository is the private `tradign-website` repository, with
-production source on `main`. The intended final GitHub location is
-`tradign/website` once organization creation is available to the founder
-account.
+The authoritative repository is [`tradign/website`](https://github.com/tradign/website),
+with production source on `main`.
 
 Built and maintained by the team behind [Velator](https://velator.ai), an
 AI-native workspace for systematic crypto traders.
