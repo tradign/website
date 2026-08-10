@@ -10,8 +10,8 @@ visible provider account and the live state immediately before each action.
 - Production branch: `main`.
 - Build: the dependency-free `scripts/prepare-dist.mjs` allowlist.
 - Origin: Tradign's dedicated Hostinger `public_html` directory.
-- Current delivery: reviewed manual deployment over strict, non-interactive
-  SSH. The checked-in GitHub Actions workflow is not production-wired yet.
+- Current delivery: GitHub Actions to Hostinger over strict, non-interactive
+  SSH. The `production` environment accepts only `main`.
 - Front door: Cloudflare DNS, TLS, and reverse proxy only.
 
 Cloudflare does not need a CI credential and must not own a Pages project,
@@ -46,6 +46,11 @@ Playwright artifacts, Git metadata, and private or local files are forbidden in
 `public_html`. `.htaccess` is the single deployed routing and response-header
 configuration.
 
+Every published CSS, JavaScript, and SVG URL carries the first 16 hexadecimal
+characters of that file's SHA-256 digest. Static validation rejects a missing
+or stale token, and the production workflow fetches and compares all eight
+versioned assets through Cloudflare after deployment.
+
 ## Route ownership
 
 The artifact owns `/`, `/calculator/`, `/_tools/`, `/robots.txt`, and
@@ -78,11 +83,12 @@ success. It must fail closed when the document root, credentials, remote tools,
 existing path types, or artifact manifest do not match the reviewed contract.
 
 Record the currently live known-good Git SHA before deployment. If origin or
-post-cutover QA fails, redeploy that exact SHA through the same reviewed manual
-path, or through the repository-scoped workflow after it is wired, and repeat
-checksum, route, header, and browser verification. Do not improvise a partial
-upload. Cloudflare web-routing rollback is separate: restore the privately
-recorded apex, `www`, and edge-rule state without touching mail.
+post-cutover QA fails, dispatch the same production workflow with that full Git
+SHA. The workflow rejects a ref that is not a lowercase 40-character commit or
+is not an ancestor of `main`, and repeats checksum, route, header, and edge
+verification. Do not improvise a partial upload. Cloudflare web-routing rollback
+is separate: restore the privately recorded apex, `www`, and edge-rule state
+without touching mail.
 
 A successful local check, GitHub commit, workflow start, or file transfer is
 not production proof. Production proof requires the expected SHA, verified

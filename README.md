@@ -130,21 +130,21 @@ collects, and an update to every public no-tracking claim before it ships.
 
 ## Deployment
 
-The production path is deliberately small. The current release was made
-manually from the reviewed `main` revision because the GitHub production
-environment is not wired yet:
+The production path is deliberately small:
 
-1. Run the checked-in validation and deterministic `dist/` preparation locally.
-2. Use the reviewed deploy script with strict host-key checking to synchronize
+1. A qualifying push to `main` runs the checked-in validation and deterministic
+   `dist/` preparation in GitHub Actions.
+2. The `production` environment is restricted to `main`. Its project-scoped
+   SSH values are available only to the deployment job.
+3. The reviewed deploy script uses strict host-key checking and synchronizes
    only the allowlisted artifact into Tradign's dedicated Hostinger
    `public_html` directory.
-3. Cloudflare remains the DNS, TLS, and reverse-proxy front door. It does not
+4. The workflow verifies remote checksums, public routes, response headers,
+   redirects, and every content-versioned asset through Cloudflare before it
+   reports success.
+5. Cloudflare remains the DNS, TLS, and reverse-proxy front door. It does not
    receive a CI credential, run the build, or host a Pages project for this
    site.
-
-The GitHub Actions validation and deployment workflows are checked in for the
-future repository-scoped pipeline, but no production secrets are configured and
-no Actions run deployed the current release.
 
 The Hostinger artifact contains only `.htaccess`, `404.html`, `index.html`,
 `calculator/index.html`, `robots.txt`, `sitemap.xml`, the favicon, three
@@ -154,11 +154,11 @@ Playwright artifacts, and Cloudflare Pages control files must never be copied
 into `public_html`.
 
 Before a release, record the currently live known-good Git SHA. Rollback means
-redeploying that exact reviewed SHA through the same validated manual path, or
-through the repository-scoped workflow after it is wired, then rechecking remote
-checksums and the live routes. DNS rollback is separate and uses the privately
-recorded Cloudflare web-routing state. Website deployment must not change
-nameservers, MX, TXT, SPF, DKIM, or DMARC records.
+dispatching the same production workflow with that full Git SHA. The workflow
+accepts only a commit that belongs to `main`, then repeats the checksum and live
+edge checks. DNS rollback is separate and uses the privately recorded
+Cloudflare web-routing state. Website deployment must not change nameservers,
+MX, TXT, SPF, DKIM, or DMARC records.
 
 See [deploy/production-frontdoor.md](deploy/production-frontdoor.md) for the
 route, verification, and rollback contract. Local checks and a successful push
