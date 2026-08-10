@@ -1,14 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-labelledby="t">
-  <title id="t">tradign</title>
-  <!-- The same two candles that sit before the wordmark in the header, at the
-       same coordinates. No plate: green up and red down carry their own
-       contrast against a light or a dark tab strip. -->
-  <g fill="#22c55e">
-    <rect x="20" y="6" width="4" height="52" rx="2" />
-    <rect x="13" y="16" width="18" height="30" rx="4" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Tradign compass clock</title>
+  <style>
+    .plate { fill: #0b1017; }
+    .lit { fill: #ffffff; }
+    .shade { fill: #8fa2b8; }
+    .ring { stroke: #ffffff; }
+    @media (prefers-color-scheme: dark) {
+      .plate { fill: #f4f6f9; }
+      .lit { fill: #16233a; }
+      .shade { fill: #44586f; }
+      .ring { stroke: #16233a; }
+    }
+  </style>
+  <rect class="plate" width="64" height="64" rx="14" />
+  <g>
+    <path class="lit" d="M32 1 L32 12 L28.9 12 Z" />
+    <path class="shade" d="M32 1 L35.1 12 L32 12 Z" />
+    <path class="lit" d="M32 1 L32 12 L28.9 12 Z" transform="rotate(90 32 32)" />
+    <path class="shade" d="M32 1 L35.1 12 L32 12 Z" transform="rotate(90 32 32)" />
+    <path class="lit" d="M32 1 L32 12 L28.9 12 Z" transform="rotate(180 32 32)" />
+    <path class="shade" d="M32 1 L35.1 12 L32 12 Z" transform="rotate(180 32 32)" />
+    <path class="lit" d="M32 1 L32 12 L28.9 12 Z" transform="rotate(270 32 32)" />
+    <path class="shade" d="M32 1 L35.1 12 L32 12 Z" transform="rotate(270 32 32)" />
+    <path class="lit" d="M32 5.5 L32 12 L29.8 12 Z" transform="rotate(45 32 32)" />
+    <path class="shade" d="M32 5.5 L34.2 12 L32 12 Z" transform="rotate(45 32 32)" />
+    <path class="lit" d="M32 5.5 L32 12 L29.8 12 Z" transform="rotate(135 32 32)" />
+    <path class="shade" d="M32 5.5 L34.2 12 L32 12 Z" transform="rotate(135 32 32)" />
+    <path class="lit" d="M32 5.5 L32 12 L29.8 12 Z" transform="rotate(225 32 32)" />
+    <path class="shade" d="M32 5.5 L34.2 12 L32 12 Z" transform="rotate(225 32 32)" />
+    <path class="lit" d="M32 5.5 L32 12 L29.8 12 Z" transform="rotate(315 32 32)" />
+    <path class="shade" d="M32 5.5 L34.2 12 L32 12 Z" transform="rotate(315 32 32)" />
   </g>
-  <g fill="#e5484d">
-    <rect x="40" y="10" width="4" height="48" rx="2" />
-    <rect x="33" y="26" width="18" height="26" rx="4" />
+  <circle class="ring" cx="32" cy="32" r="19.5" fill="none" stroke-width="5" />
+  <path class="lit" d="M32 17 L34.2 33.4 L29.8 33.4 Z" transform="rotate(-60 32 32)" />
+  <g transform="rotate(60 32 32)">
+    <path fill="#e5484d" d="M32 6 L32 33.4 L29.9 33.4 Z" />
+    <path fill="#a92f33" d="M32 6 L34.1 33.4 L32 33.4 Z" />
   </g>
+  <circle class="lit" cx="32" cy="32" r="2.6" />
 </svg>

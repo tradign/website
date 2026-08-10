@@ -129,19 +129,35 @@
     return href(parts[0]) + "#" + parts[1];
   }
 
-  // Two candles, one up and one down: the same mark as the favicon. Green and
-  // red are the mark itself, so they are fixed rather than themed.
+  // The unplated compass clock keeps the shared shell light while preserving
+  // the same geometry and red hand as the plated favicon.
   function markSvg() {
     return (
       '<svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false">' +
-      '<g class="mark-up">' +
-      '<rect x="20" y="6" width="4" height="52" rx="2"/>' +
-      '<rect x="13" y="16" width="18" height="30" rx="4"/>' +
+      '<path class="mark-lit" d="M32 1 L32 12 L28.9 12 Z"/>' +
+      '<path class="mark-shade" d="M32 1 L35.1 12 L32 12 Z"/>' +
+      '<path class="mark-lit" d="M32 1 L32 12 L28.9 12 Z" transform="rotate(90 32 32)"/>' +
+      '<path class="mark-shade" d="M32 1 L35.1 12 L32 12 Z" transform="rotate(90 32 32)"/>' +
+      '<path class="mark-lit" d="M32 1 L32 12 L28.9 12 Z" transform="rotate(180 32 32)"/>' +
+      '<path class="mark-shade" d="M32 1 L35.1 12 L32 12 Z" transform="rotate(180 32 32)"/>' +
+      '<path class="mark-lit" d="M32 1 L32 12 L28.9 12 Z" transform="rotate(270 32 32)"/>' +
+      '<path class="mark-shade" d="M32 1 L35.1 12 L32 12 Z" transform="rotate(270 32 32)"/>' +
+      '<path class="mark-lit" d="M32 5.5 L32 12 L29.8 12 Z" transform="rotate(45 32 32)"/>' +
+      '<path class="mark-shade" d="M32 5.5 L34.2 12 L32 12 Z" transform="rotate(45 32 32)"/>' +
+      '<path class="mark-lit" d="M32 5.5 L32 12 L29.8 12 Z" transform="rotate(135 32 32)"/>' +
+      '<path class="mark-shade" d="M32 5.5 L34.2 12 L32 12 Z" transform="rotate(135 32 32)"/>' +
+      '<path class="mark-lit" d="M32 5.5 L32 12 L29.8 12 Z" transform="rotate(225 32 32)"/>' +
+      '<path class="mark-shade" d="M32 5.5 L34.2 12 L32 12 Z" transform="rotate(225 32 32)"/>' +
+      '<path class="mark-lit" d="M32 5.5 L32 12 L29.8 12 Z" transform="rotate(315 32 32)"/>' +
+      '<path class="mark-shade" d="M32 5.5 L34.2 12 L32 12 Z" transform="rotate(315 32 32)"/>' +
+      '<circle class="mark-ring" cx="32" cy="32" r="19.5" fill="none" stroke-width="5"/>' +
+      '<path class="mark-lit" d="M32 17 L34.2 33.4 L29.8 33.4 Z" transform="rotate(-60 32 32)"/>' +
+      '<g transform="rotate(60 32 32)">' +
+      '<path class="mark-minute-lit" d="M32 6 L32 33.4 L29.9 33.4 Z"/>' +
+      '<path class="mark-minute-shade" d="M32 6 L34.1 33.4 L32 33.4 Z"/>' +
       "</g>" +
-      '<g class="mark-down">' +
-      '<rect x="40" y="10" width="4" height="48" rx="2"/>' +
-      '<rect x="33" y="26" width="18" height="26" rx="4"/>' +
-      "</g></svg>"
+      '<circle class="mark-lit" cx="32" cy="32" r="2.6"/>' +
+      "</svg>"
     );
   }
 

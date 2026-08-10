@@ -59,20 +59,33 @@
   letter-spacing: -0.02em;
 }
 
-/* Two candles, one up and one down. Fixed hues on purpose: green and red are
-   the mark, not a theme colour, so they hold in either skin. */
+/* Unplated compass facets inherit the wordmark colour in either skin. */
 .logo-mark {
+  display: block;
   width: 1.24em;
   height: 1.24em;
   flex: 0 0 auto;
 }
 
-.mark-up {
-  fill: #22c55e;
+.mark-lit {
+  fill: currentColor;
 }
 
-.mark-down {
+.mark-shade {
+  fill: currentColor;
+  opacity: 0.55;
+}
+
+.mark-ring {
+  stroke: currentColor;
+}
+
+.mark-minute-lit {
   fill: #e5484d;
+}
+
+.mark-minute-shade {
+  fill: #a92f33;
 }
 
 .nav {

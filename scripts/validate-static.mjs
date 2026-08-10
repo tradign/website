@@ -267,6 +267,16 @@ for (const page of htmlFiles) {
   ) {
     fail(`${rel}: shared CSS must load once in this order: ${SHARED_CSS.join(", ")}`);
   }
+
+  for (const versionedBrandAsset of [
+    "favicon.svg?v=2",
+    "components.css?v=2",
+    "site.js?v=2",
+  ]) {
+    if (!html.includes(versionedBrandAsset)) {
+      fail(`${rel}: missing versioned brand asset ${versionedBrandAsset}`);
+    }
+  }
 }
 
 for (const page of htmlFiles) {
