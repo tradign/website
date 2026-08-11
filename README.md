@@ -1,10 +1,20 @@
 # tradign.com
 
-Public GitHub source for the no-signup educational calculators on
-`tradign.com`. The current tools estimate position risk for linear,
-quote-margined perpetual contracts such as USDT- or USDC-margined products.
-The authoritative repository is [`tradign/website`](https://github.com/tradign/website),
-with production source on `main`.
+[![Validate static site](https://github.com/tradign/website/actions/workflows/validate.yml/badge.svg)](https://github.com/tradign/website/actions/workflows/validate.yml)
+
+Open-source crypto perpetual calculators for position sizing, liquidation,
+PnL, margin, fees, funding, and risk. Every estimate shows its formulas,
+substituted inputs, and assumptions.
+
+[Use the live calculator](https://tradign.com/) ·
+[Browse all calculators](https://tradign.com/calculator/) ·
+[Report a formula issue](https://github.com/tradign/website/issues/new)
+
+No signup, live prices, exchange connection, trade execution, or tracking.
+All arithmetic runs in the browser.
+
+If these transparent calculators are useful, star the repository so you can
+find it again.
 
 Built and maintained by the team behind [Velator](https://velator.ai), an
 AI-native workspace for systematic crypto traders.
