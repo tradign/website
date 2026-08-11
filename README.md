@@ -1,7 +1,5 @@
 # tradign.com
 
-[![Validate static site](https://github.com/tradign/website/actions/workflows/validate.yml/badge.svg)](https://github.com/tradign/website/actions/workflows/validate.yml)
-
 Open-source crypto perpetual calculators for position sizing, liquidation,
 PnL, margin, fees, funding, and risk. Every estimate shows its formulas,
 substituted inputs, and assumptions.
