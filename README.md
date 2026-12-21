@@ -11,6 +11,27 @@ substituted inputs, and assumptions.
 No signup, live prices, exchange connection, trade execution, or tracking.
 All arithmetic runs in the browser.
 
+## Which calculator do I need?
+
+These tools use inputs you supply. Each link opens a calculator without
+including any of your values.
+
+| If you have… | Open | What to check |
+| --- | --- | --- |
+| A risk budget, entry and stop | [Position size](https://tradign.com/) | How the assumed fees, slippage and funding affect the size estimate |
+| Several fills at different prices | [Average entry](https://tradign.com/calculator/?calc=avg) | The average entry weighted by the size of each fill |
+| Entry, exit and position size | [Profit and loss](https://tradign.com/calculator/?calc=pnl) | The difference between gross and net PnL after the entered costs |
+| Entry, position size and leverage | [Margin and liquidation](https://tradign.com/calculator/?calc=margin) | Initial margin and an illustrative isolated liquidation price |
+| A hypothetical profit or loss | [Target exit](https://tradign.com/calculator/?calc=target) | The exit price implied by that amount and the assumed costs |
+| A win rate and average win and loss | [Win rate and edge](https://tradign.com/calculator/?calc=edge) | The expectancy implied by those inputs |
+
+For linear, quote-margined perpetuals only. The liquidation example uses
+a fixed maintenance margin assumption. Check the [model limits](#what-it-is-not)
+before comparing an estimate with an exchange.
+
+**Sharing a calculation?** A copied calculator URL can contain the values
+you entered. Use the links above to share the default inputs instead.
+
 If these transparent calculators are useful, star the repository so you can
 find it again.
 
